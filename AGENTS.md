@@ -34,7 +34,7 @@ Derivadas de la especificación; se referencian, no se copian.
 
 No se resuelve aquí. Se registra para no convertirlo en un supuesto silencioso.
 
-1. El inventario de terceros está referenciado en la especificación §18.2, pero aún no existe.
+_Ninguno pendiente actualmente._
 
 ## 4. Decisiones confirmadas
 
@@ -44,6 +44,7 @@ No se resuelve aquí. Se registra para no convertirlo en un supuesto silencioso.
 - La documentación pública de API se escribe como comentarios Doxygen (`/** ... */`) en los headers públicos bajo `include/logcore/`, sin configurar generador por ahora. La especificación sigue siendo la fuente de comportamiento; los comentarios se actualizan en el mismo cambio que la API (especificación §15).
 - El canal privado de reporte de vulnerabilidades es GitHub Security Advisories del repositorio (especificación §18.4).
 - `CONTRIBUTING.md` define las condiciones mínimas de contribución conforme a la especificación §18.3 y §19.
+- El inventario de terceros vive en `docs/third-party-inventory.md` con las columnas requeridas por la especificación §18.2; se actualiza ante cualquier incorporación o cambio de componente.
 
 ## 5. Aplicación práctica
 
