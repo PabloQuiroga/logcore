@@ -12,7 +12,7 @@ Estado: **poblado inicial de requisitos.** La columna `Diseño` enlaza los artef
 | RF-004 | Nombre del logger | [core-logger.md](design/core-logger.md) | | | | Pendiente | | |
 | RF-005 | Distribución | [core-logger.md](design/core-logger.md), [platform.md](design/platform.md) | [ADR-0001](adr/0001-sink-ownership.md), [ADR-0002](adr/0002-logger-synchronization-model.md) | | | Pendiente | | |
 | RF-006 | ConsoleSink | [sinks.md](design/sinks.md) | | | | Pendiente | | |
-| RF-007 | FileSink | [sinks.md](design/sinks.md) | | | | Pendiente | | |
+| RF-007 | FileSink | [sinks.md](design/sinks.md) | [ADR-0006](adr/0006-filesink-path-reservation.md) | | | Pendiente | | |
 | RF-008 | CustomSink | [core-logger.md](design/core-logger.md), [sinks.md](design/sinks.md) | [ADR-0001](adr/0001-sink-ownership.md) | | | Pendiente | | |
 | RF-009 | Formato de salida | [core-logger.md](design/core-logger.md) | [ADR-0005](adr/0005-fixed-record-format-and-escaping.md) | | | Pendiente | | |
 | RF-010 | Escape de contenido | [core-logger.md](design/core-logger.md) | [ADR-0005](adr/0005-fixed-record-format-and-escaping.md) | | | Pendiente | | |
@@ -36,7 +36,7 @@ Estado: **poblado inicial de requisitos.** La columna `Diseño` enlaza los artef
 | RNF-012 | Sanitizadores | | | | | Pendiente | | |
 | RNF-013 | Dependencias | [core-logger.md](design/core-logger.md), [platform.md](design/platform.md) | | | | Pendiente | | |
 | RNF-014 | Pruebas del parser | | [ADR-0004](adr/0004-format-validation-before-vsnprintf.md) | | | Pendiente | | |
-| RNF-015 | Pruebas de concurrencia | [core-logger.md](design/core-logger.md), [platform.md](design/platform.md) | [ADR-0002](adr/0002-logger-synchronization-model.md) | | | Pendiente | | |
+| RNF-015 | Pruebas de concurrencia | [core-logger.md](design/core-logger.md), [platform.md](design/platform.md) | [ADR-0002](adr/0002-logger-synchronization-model.md), [ADR-0006](adr/0006-filesink-path-reservation.md) | | | Pendiente | | |
 | RNF-016 | Stress testing | | | | | Pendiente | | |
 | RNF-017 | Pruebas independientes | | | | | Pendiente | | |
 | RNF-018 | Cobertura | | | | | Pendiente | | |
