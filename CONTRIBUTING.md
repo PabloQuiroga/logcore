@@ -1,0 +1,34 @@
+# Guía de contribución
+
+Este documento establece las condiciones mínimas para contribuir a LogCore, conforme a `docs/specification.md` §18.3 y §19.
+
+## Licencia de las contribuciones
+
+No se exige Contributor License Agreement (CLA).
+
+Toda contribución externa enviada al proyecto se considera ofrecida bajo los términos de la licencia MIT del proyecto. Al enviar una contribución, su autor declara:
+
+- Tener los derechos necesarios para aportar el contenido.
+- Estar autorizado para aceptar que la contribución se distribuya bajo la licencia MIT.
+- No incorporar código o materiales de terceros cuyas condiciones de licencia sean incompatibles con la distribución del proyecto.
+
+## Requisitos para contribuciones
+
+Las contribuciones deben:
+
+- Respetar las convenciones y decisiones arquitectónicas del proyecto.
+- Incluir pruebas cuando corresponda.
+- Mantener la trazabilidad de requisitos.
+- Superar las verificaciones obligatorias de CI.
+- No incorporar dependencias sin justificación y evaluación previa.
+
+## Flujo de trabajo
+
+- Seguir la estrategia de ramas, Pull Requests y commits definida en `docs/specification.md` §19 y las instrucciones operativas de `AGENTS.md`.
+- Usar Conventional Commits con mensajes en inglés (§19.2).
+- Integrar cambios mediante Pull Requests; `main` y `develop` están protegidas contra pushes directos (§19.1).
+- Actualizar documentación, ADR, trazabilidad y ejemplos cuando el cambio lo requiera.
+
+## Seguridad
+
+No reportar vulnerabilidades en issues públicos. Usar el canal definido en `SECURITY.md`.
