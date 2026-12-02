@@ -45,6 +45,7 @@ _Ninguno pendiente actualmente._
 - El canal privado de reporte de vulnerabilidades es GitHub Security Advisories del repositorio (especificación §18.4).
 - `CONTRIBUTING.md` define las condiciones mínimas de contribución conforme a la especificación §18.3 y §19.
 - El inventario de terceros vive en `docs/third-party-inventory.md` con las columnas requeridas por la especificación §18.2; se actualiza ante cualquier incorporación o cambio de componente.
+- Los artefactos de diseño viven en `docs/design/`; `docs/design/README.md` define la convención mínima y cada artefacto debe referenciar los `RF`/`RNF` que cubre (especificación §12.1).
 
 ## 5. Aplicación práctica
 
