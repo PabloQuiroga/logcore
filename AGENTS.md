@@ -34,7 +34,9 @@ Derivadas de la especificación; se referencian, no se copian.
 
 No se resuelve aquí. Se registra para no convertirlo en un supuesto silencioso.
 
-1. `CONTRIBUTING.md`, `SECURITY.md` y el inventario de terceros están referenciados en la sección 18, pero aún no existen.
+1. Definir el canal privado de reporte de vulnerabilidades en `SECURITY.md` (marcado como PENDIENTE DE DECISIÓN; spec §18.4).
+2. `CONTRIBUTING.md` está referenciado en la especificación §18.3 y §19, pero aún no existe.
+3. El inventario de terceros está referenciado en la especificación §18.2, pero aún no existe.
 
 ## 4. Decisiones confirmadas
 
