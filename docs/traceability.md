@@ -14,8 +14,8 @@ Estado: **poblado inicial de requisitos.** La columna `Diseño` enlaza los artef
 | RF-006 | ConsoleSink | [sinks.md](design/sinks.md) | | | | Pendiente | | |
 | RF-007 | FileSink | [sinks.md](design/sinks.md) | | | | Pendiente | | |
 | RF-008 | CustomSink | [core-logger.md](design/core-logger.md), [sinks.md](design/sinks.md) | [ADR-0001](adr/0001-sink-ownership.md) | | | Pendiente | | |
-| RF-009 | Formato de salida | [core-logger.md](design/core-logger.md) | | | | Pendiente | | |
-| RF-010 | Escape de contenido | [core-logger.md](design/core-logger.md) | | | | Pendiente | | |
+| RF-009 | Formato de salida | [core-logger.md](design/core-logger.md) | [ADR-0005](adr/0005-fixed-record-format-and-escaping.md) | | | Pendiente | | |
+| RF-010 | Escape de contenido | [core-logger.md](design/core-logger.md) | [ADR-0005](adr/0005-fixed-record-format-and-escaping.md) | | | Pendiente | | |
 | RF-011 | Formato printf | [core-logger.md](design/core-logger.md) | [ADR-0003](adr/0003-result-and-diagnostic-model.md), [ADR-0004](adr/0004-format-validation-before-vsnprintf.md) | | | Pendiente | | |
 | RF-012 | Tamaño de mensajes | [core-logger.md](design/core-logger.md) | [ADR-0003](adr/0003-result-and-diagnostic-model.md), [ADR-0004](adr/0004-format-validation-before-vsnprintf.md) | | | Pendiente | | |
 | RF-013 | Errores de escritura | [core-logger.md](design/core-logger.md) | [ADR-0003](adr/0003-result-and-diagnostic-model.md) | | | Pendiente | | |
