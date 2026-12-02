@@ -1,7 +1,7 @@
 # LogCore — Especificación del producto
 
-**Versión:** 1.0 
-**Estado:** Baseline aprobada
+**Versión:** 1.0  
+**Estado:** Baseline aprobada  
 **Lenguaje:** ISO C17  
 **Licencia:** MIT
 
