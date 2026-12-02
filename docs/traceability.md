@@ -2,7 +2,7 @@
 
 Matriz de trazabilidad bidireccional requerida por `docs/specification.md` §12.1 y §12.4.
 
-Estado: **poblado inicial de requisitos.** La columna `Diseño` enlaza el artefacto del núcleo (`design/core-logger.md`), la columna `ADR` enlaza las decisiones registradas, y las columnas y requisitos restantes se completarán a medida que avance el proyecto.
+Estado: **poblado inicial de requisitos.** La columna `Diseño` enlaza los artefactos de diseño (`design/core-logger.md`, `design/sinks.md`), la columna `ADR` enlaza las decisiones registradas, y las columnas y requisitos restantes se completarán a medida que avance el proyecto.
 
 | Req ID | Descripción breve | Diseño | ADR | Componentes | Tests | Estado | Evidencia CI | Notas |
 |---|---|---|---|---|---|---|---|---|
@@ -11,9 +11,9 @@ Estado: **poblado inicial de requisitos.** La columna `Diseño` enlaza el artefa
 | RF-003 | Filtrado | [core-logger.md](design/core-logger.md) | | | | Pendiente | | |
 | RF-004 | Nombre del logger | [core-logger.md](design/core-logger.md) | | | | Pendiente | | |
 | RF-005 | Distribución | [core-logger.md](design/core-logger.md) | [ADR-0001](adr/0001-sink-ownership.md) | | | Pendiente | | |
-| RF-006 | ConsoleSink | | | | | Pendiente | | |
-| RF-007 | FileSink | | | | | Pendiente | | |
-| RF-008 | CustomSink | [core-logger.md](design/core-logger.md) | [ADR-0001](adr/0001-sink-ownership.md) | | | Pendiente | | |
+| RF-006 | ConsoleSink | [sinks.md](design/sinks.md) | | | | Pendiente | | |
+| RF-007 | FileSink | [sinks.md](design/sinks.md) | | | | Pendiente | | |
+| RF-008 | CustomSink | [core-logger.md](design/core-logger.md), [sinks.md](design/sinks.md) | [ADR-0001](adr/0001-sink-ownership.md) | | | Pendiente | | |
 | RF-009 | Formato de salida | [core-logger.md](design/core-logger.md) | | | | Pendiente | | |
 | RF-010 | Escape de contenido | [core-logger.md](design/core-logger.md) | | | | Pendiente | | |
 | RF-011 | Formato printf | [core-logger.md](design/core-logger.md) | | | | Pendiente | | |
