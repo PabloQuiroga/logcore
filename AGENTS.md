@@ -30,13 +30,26 @@ Derivadas de la especificación; se referencian, no se copian.
 - **Arquitectura y tooling ya decididos en la especificación** (sección 10 y RNF-002 a RNF-007): capas Core / Sinks / Platform / Internal, ISO C17 estricto, CMake mínimo 3.20, target `LogCore::LogCore`, soporte de bibliotecas estática y compartida, y Unity como framework de testing vendorizado. Son requisitos documentados; este archivo no los re-decide ni los amplía.
 - **No duplicar**. No copiar requisitos `RF`/`RNF` ni contratos de API en este archivo; referenciar las secciones correspondientes de la especificación.
 
-## 3. Pendiente de decisión
+## 3. Metodología SDD por capas
+
+El desarrollo se organiza en tres capas documentales, alineadas con `docs/specification.md`:
+
+1. **Capa 1 — Especificación y criterios de aceptación**  
+   Define el **qué** y el **por qué**: alcance del MVP, requisitos `RF`/`RNF`, contratos públicos, criterios de aceptación y restricciones. Fuente: `docs/specification.md`.
+
+2. **Capa 2 — Diseño y decisiones técnicas**  
+   Define el **cómo** conceptual: arquitectura (Core/Sinks/Platform/Internal), decisiones y artefactos de diseño, ADR y trazabilidad. Fuentes: §10 de la spec, `docs/design/`, `docs/adr/`, `docs/traceability.md`.
+
+3. **Capa 3 — Implementación, verificación y automatización**  
+   Define el **con qué** y **cómo se verifica**: implementación C17/CMake, pruebas (TDD, unitarias/integración/concurrencia/stress/sanitizers/cobertura), CI, calidad y evidencia de trazabilidad. Fuentes: §11–§13, §20 y artefactos de pruebas/CI cuando existan.
+
+## 4. Pendiente de decisión
 
 No se resuelve aquí. Se registra para no convertirlo en un supuesto silencioso.
 
 _Ninguno pendiente actualmente._
 
-## 4. Decisiones confirmadas
+## 5. Decisiones confirmadas
 
 - `.idea/` se ignora completamente en `.gitignore` como configuración local del IDE.
 - Los ADR se almacenan en `docs/adr/` como `ADR-NNNN-titulo-corto.md` (4 dígitos, secuenciales, no reutilizables). La plantilla base es `docs/adr/0000-template.md`. Estados permitidos: `Proposed`, `Accepted`, `Rejected`, `Superseded` (especificación §19.4).
@@ -47,7 +60,7 @@ _Ninguno pendiente actualmente._
 - El inventario de terceros vive en `docs/third-party-inventory.md` con las columnas requeridas por la especificación §18.2; se actualiza ante cualquier incorporación o cambio de componente.
 - Los artefactos de diseño viven en `docs/design/`; `docs/design/README.md` define la convención mínima y cada artefacto debe referenciar los `RF`/`RNF` que cubre (especificación §12.1).
 
-## 5. Aplicación práctica
+## 6. Aplicación práctica
 
 - Leer `docs/specification.md` antes de proponer cualquier cambio de producto.
 - Analizar el estado real y el `git status` antes de modificar archivos; preservar cambios ajenos a la tarea.
