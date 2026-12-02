@@ -35,13 +35,13 @@ Derivadas de la especificación; se referencian, no se copian.
 No se resuelve aquí. Se registra para no convertirlo en un supuesto silencioso.
 
 1. Ubicación y formato de la matriz de trazabilidad exigida por las secciones 12.1 y 12.4 (la especificación no nombra un archivo).
-2. Ubicación, plantilla y numeración de los ADR exigidos por la sección 19.4.
-3. Ubicación y herramienta de la documentación pública de API exigida por la sección 15.
-4. `CONTRIBUTING.md`, `SECURITY.md` y el inventario de terceros están referenciados en la sección 18, pero aún no existen.
+2. Ubicación y herramienta de la documentación pública de API exigida por la sección 15.
+3. `CONTRIBUTING.md`, `SECURITY.md` y el inventario de terceros están referenciados en la sección 18, pero aún no existen.
 
 ## 4. Decisiones confirmadas
 
 - `.idea/` se ignora completamente en `.gitignore` como configuración local del IDE.
+- Los ADR se almacenan en `docs/adr/` como `ADR-NNNN-titulo-corto.md` (4 dígitos, secuenciales, no reutilizables). La plantilla base es `docs/adr/0000-template.md`. Estados permitidos: `Proposed`, `Accepted`, `Rejected`, `Superseded` (especificación §19.4).
 
 ## 5. Aplicación práctica
 
