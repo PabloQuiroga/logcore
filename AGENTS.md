@@ -39,9 +39,12 @@ No se resuelve aquí. Se registra para no convertirlo en un supuesto silencioso.
 3. Ubicación, plantilla y numeración de los ADR exigidos por la sección 19.4.
 4. Ubicación y herramienta de la documentación pública de API exigida por la sección 15.
 5. `CONTRIBUTING.md`, `SECURITY.md` y el inventario de terceros están referenciados en la sección 18, pero aún no existen.
-6. Destino de `.idea/` (configuración local sin seguimiento): ignorarlo por completo o versionar parte de él.
 
-## 4. Aplicación práctica
+## 4. Decisiones confirmadas
+
+- `.idea/` se ignora completamente en `.gitignore` como configuración local del IDE.
+
+## 5. Aplicación práctica
 
 - Leer `docs/specification.md` antes de proponer cualquier cambio de producto.
 - Analizar el estado real y el `git status` antes de modificar archivos; preservar cambios ajenos a la tarea.
