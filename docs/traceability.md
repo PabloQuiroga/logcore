@@ -16,10 +16,10 @@ Estado: **poblado inicial de requisitos.** La columna `Diseño` enlaza los artef
 | RF-008 | CustomSink | [core-logger.md](design/core-logger.md), [sinks.md](design/sinks.md) | [ADR-0001](adr/0001-sink-ownership.md) | | | Pendiente | | |
 | RF-009 | Formato de salida | [core-logger.md](design/core-logger.md) | | | | Pendiente | | |
 | RF-010 | Escape de contenido | [core-logger.md](design/core-logger.md) | | | | Pendiente | | |
-| RF-011 | Formato printf | [core-logger.md](design/core-logger.md) | | | | Pendiente | | |
-| RF-012 | Tamaño de mensajes | [core-logger.md](design/core-logger.md) | | | | Pendiente | | |
-| RF-013 | Errores de escritura | [core-logger.md](design/core-logger.md) | | | | Pendiente | | |
-| RF-014 | Flush | [core-logger.md](design/core-logger.md) | | | | Pendiente | | |
+| RF-011 | Formato printf | [core-logger.md](design/core-logger.md) | [ADR-0003](adr/0003-result-and-diagnostic-model.md) | | | Pendiente | | |
+| RF-012 | Tamaño de mensajes | [core-logger.md](design/core-logger.md) | [ADR-0003](adr/0003-result-and-diagnostic-model.md) | | | Pendiente | | |
+| RF-013 | Errores de escritura | [core-logger.md](design/core-logger.md) | [ADR-0003](adr/0003-result-and-diagnostic-model.md) | | | Pendiente | | |
+| RF-014 | Flush | [core-logger.md](design/core-logger.md) | [ADR-0003](adr/0003-result-and-diagnostic-model.md) | | | Pendiente | | |
 | RF-015 | Destrucción | [core-logger.md](design/core-logger.md), [platform.md](design/platform.md) | [ADR-0001](adr/0001-sink-ownership.md), [ADR-0002](adr/0002-logger-synchronization-model.md) | | | Pendiente | | |
 | RF-016 | Macros de conveniencia | [core-logger.md](design/core-logger.md) | | | | Pendiente | | |
 | RNF-001 | Portabilidad | [core-logger.md](design/core-logger.md), [platform.md](design/platform.md) | | | | Pendiente | | |
