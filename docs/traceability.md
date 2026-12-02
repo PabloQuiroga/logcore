@@ -10,7 +10,7 @@ Estado: **poblado inicial de requisitos.** La columna `Diseño` enlaza los artef
 | RF-002 | Niveles de logging | [core-logger.md](design/core-logger.md) | | | | Pendiente | | |
 | RF-003 | Filtrado | [core-logger.md](design/core-logger.md) | | | | Pendiente | | |
 | RF-004 | Nombre del logger | [core-logger.md](design/core-logger.md) | | | | Pendiente | | |
-| RF-005 | Distribución | [core-logger.md](design/core-logger.md), [platform.md](design/platform.md) | [ADR-0001](adr/0001-sink-ownership.md) | | | Pendiente | | |
+| RF-005 | Distribución | [core-logger.md](design/core-logger.md), [platform.md](design/platform.md) | [ADR-0001](adr/0001-sink-ownership.md), [ADR-0002](adr/0002-logger-synchronization-model.md) | | | Pendiente | | |
 | RF-006 | ConsoleSink | [sinks.md](design/sinks.md) | | | | Pendiente | | |
 | RF-007 | FileSink | [sinks.md](design/sinks.md) | | | | Pendiente | | |
 | RF-008 | CustomSink | [core-logger.md](design/core-logger.md), [sinks.md](design/sinks.md) | [ADR-0001](adr/0001-sink-ownership.md) | | | Pendiente | | |
@@ -20,7 +20,7 @@ Estado: **poblado inicial de requisitos.** La columna `Diseño` enlaza los artef
 | RF-012 | Tamaño de mensajes | [core-logger.md](design/core-logger.md) | | | | Pendiente | | |
 | RF-013 | Errores de escritura | [core-logger.md](design/core-logger.md) | | | | Pendiente | | |
 | RF-014 | Flush | [core-logger.md](design/core-logger.md) | | | | Pendiente | | |
-| RF-015 | Destrucción | [core-logger.md](design/core-logger.md), [platform.md](design/platform.md) | [ADR-0001](adr/0001-sink-ownership.md) | | | Pendiente | | |
+| RF-015 | Destrucción | [core-logger.md](design/core-logger.md), [platform.md](design/platform.md) | [ADR-0001](adr/0001-sink-ownership.md), [ADR-0002](adr/0002-logger-synchronization-model.md) | | | Pendiente | | |
 | RF-016 | Macros de conveniencia | [core-logger.md](design/core-logger.md) | | | | Pendiente | | |
 | RNF-001 | Portabilidad | [core-logger.md](design/core-logger.md), [platform.md](design/platform.md) | | | | Pendiente | | |
 | RNF-002 | Estándar | [core-logger.md](design/core-logger.md), [platform.md](design/platform.md) | | | | Pendiente | | |
@@ -36,7 +36,7 @@ Estado: **poblado inicial de requisitos.** La columna `Diseño` enlaza los artef
 | RNF-012 | Sanitizadores | | | | | Pendiente | | |
 | RNF-013 | Dependencias | [core-logger.md](design/core-logger.md), [platform.md](design/platform.md) | | | | Pendiente | | |
 | RNF-014 | Pruebas del parser | | | | | Pendiente | | |
-| RNF-015 | Pruebas de concurrencia | [core-logger.md](design/core-logger.md), [platform.md](design/platform.md) | | | | Pendiente | | |
+| RNF-015 | Pruebas de concurrencia | [core-logger.md](design/core-logger.md), [platform.md](design/platform.md) | [ADR-0002](adr/0002-logger-synchronization-model.md) | | | Pendiente | | |
 | RNF-016 | Stress testing | | | | | Pendiente | | |
 | RNF-017 | Pruebas independientes | | | | | Pendiente | | |
 | RNF-018 | Cobertura | | | | | Pendiente | | |
