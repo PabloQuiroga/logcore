@@ -2,7 +2,7 @@
 
 Matriz de trazabilidad bidireccional requerida por `docs/specification.md` §12.1 y §12.4.
 
-Estado: **poblado inicial de requisitos.** La columna `Diseño` enlaza los artefactos de diseño (`design/core-logger.md`, `design/sinks.md`), la columna `ADR` enlaza las decisiones registradas, y las columnas y requisitos restantes se completarán a medida que avance el proyecto.
+Estado: **poblado inicial de requisitos.** La columna `Diseño` enlaza los artefactos de diseño (`design/core-logger.md`, `design/sinks.md`, `design/platform.md`), la columna `ADR` enlaza las decisiones registradas, y las columnas y requisitos restantes se completarán a medida que avance el proyecto.
 
 | Req ID | Descripción breve | Diseño | ADR | Componentes | Tests | Estado | Evidencia CI | Notas |
 |---|---|---|---|---|---|---|---|---|
@@ -10,7 +10,7 @@ Estado: **poblado inicial de requisitos.** La columna `Diseño` enlaza los artef
 | RF-002 | Niveles de logging | [core-logger.md](design/core-logger.md) | | | | Pendiente | | |
 | RF-003 | Filtrado | [core-logger.md](design/core-logger.md) | | | | Pendiente | | |
 | RF-004 | Nombre del logger | [core-logger.md](design/core-logger.md) | | | | Pendiente | | |
-| RF-005 | Distribución | [core-logger.md](design/core-logger.md) | [ADR-0001](adr/0001-sink-ownership.md) | | | Pendiente | | |
+| RF-005 | Distribución | [core-logger.md](design/core-logger.md), [platform.md](design/platform.md) | [ADR-0001](adr/0001-sink-ownership.md) | | | Pendiente | | |
 | RF-006 | ConsoleSink | [sinks.md](design/sinks.md) | | | | Pendiente | | |
 | RF-007 | FileSink | [sinks.md](design/sinks.md) | | | | Pendiente | | |
 | RF-008 | CustomSink | [core-logger.md](design/core-logger.md), [sinks.md](design/sinks.md) | [ADR-0001](adr/0001-sink-ownership.md) | | | Pendiente | | |
@@ -20,25 +20,25 @@ Estado: **poblado inicial de requisitos.** La columna `Diseño` enlaza los artef
 | RF-012 | Tamaño de mensajes | [core-logger.md](design/core-logger.md) | | | | Pendiente | | |
 | RF-013 | Errores de escritura | [core-logger.md](design/core-logger.md) | | | | Pendiente | | |
 | RF-014 | Flush | [core-logger.md](design/core-logger.md) | | | | Pendiente | | |
-| RF-015 | Destrucción | [core-logger.md](design/core-logger.md) | [ADR-0001](adr/0001-sink-ownership.md) | | | Pendiente | | |
+| RF-015 | Destrucción | [core-logger.md](design/core-logger.md), [platform.md](design/platform.md) | [ADR-0001](adr/0001-sink-ownership.md) | | | Pendiente | | |
 | RF-016 | Macros de conveniencia | [core-logger.md](design/core-logger.md) | | | | Pendiente | | |
-| RNF-001 | Portabilidad | [core-logger.md](design/core-logger.md) | | | | Pendiente | | |
-| RNF-002 | Estándar | [core-logger.md](design/core-logger.md) | | | | Pendiente | | |
-| RNF-003 | Compatibilidad C++ | [core-logger.md](design/core-logger.md) | | | | Pendiente | | |
+| RNF-001 | Portabilidad | [core-logger.md](design/core-logger.md), [platform.md](design/platform.md) | | | | Pendiente | | |
+| RNF-002 | Estándar | [core-logger.md](design/core-logger.md), [platform.md](design/platform.md) | | | | Pendiente | | |
+| RNF-003 | Compatibilidad C++ | [core-logger.md](design/core-logger.md), [platform.md](design/platform.md) | | | | Pendiente | | |
 | RNF-004 | Headers públicos | [core-logger.md](design/core-logger.md) | | | | Pendiente | | |
 | RNF-005 | Headers privados | [core-logger.md](design/core-logger.md) | | | | Pendiente | | |
-| RNF-006 | Símbolos | [core-logger.md](design/core-logger.md) | | | | Pendiente | | |
+| RNF-006 | Símbolos | [core-logger.md](design/core-logger.md), [platform.md](design/platform.md) | | | | Pendiente | | |
 | RNF-007 | CMake | | | | | Pendiente | | |
 | RNF-008 | Testing independiente | | | | | Pendiente | | |
 | RNF-009 | Calidad de código | [core-logger.md](design/core-logger.md) | | | | Pendiente | | |
 | RNF-010 | Formato de código | | | | | Pendiente | | |
 | RNF-011 | Testing | | | | | Pendiente | | |
 | RNF-012 | Sanitizadores | | | | | Pendiente | | |
-| RNF-013 | Dependencias | [core-logger.md](design/core-logger.md) | | | | Pendiente | | |
+| RNF-013 | Dependencias | [core-logger.md](design/core-logger.md), [platform.md](design/platform.md) | | | | Pendiente | | |
 | RNF-014 | Pruebas del parser | | | | | Pendiente | | |
-| RNF-015 | Pruebas de concurrencia | [core-logger.md](design/core-logger.md) | | | | Pendiente | | |
+| RNF-015 | Pruebas de concurrencia | [core-logger.md](design/core-logger.md), [platform.md](design/platform.md) | | | | Pendiente | | |
 | RNF-016 | Stress testing | | | | | Pendiente | | |
 | RNF-017 | Pruebas independientes | | | | | Pendiente | | |
 | RNF-018 | Cobertura | | | | | Pendiente | | |
 | RNF-019 | Benchmarks | | | | | Pendiente | | |
-| RNF-020 | Compatibilidad ABI | [core-logger.md](design/core-logger.md) | | | | Pendiente | | |
+| RNF-020 | Compatibilidad ABI | [core-logger.md](design/core-logger.md), [platform.md](design/platform.md) | | | | Pendiente | | |
