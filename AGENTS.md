@@ -34,9 +34,8 @@ Derivadas de la especificación; se referencian, no se copian.
 
 No se resuelve aquí. Se registra para no convertirlo en un supuesto silencioso.
 
-1. Definir el canal privado de reporte de vulnerabilidades en `SECURITY.md` (marcado como PENDIENTE DE DECISIÓN; spec §18.4).
-2. `CONTRIBUTING.md` está referenciado en la especificación §18.3 y §19, pero aún no existe.
-3. El inventario de terceros está referenciado en la especificación §18.2, pero aún no existe.
+1. `CONTRIBUTING.md` está referenciado en la especificación §18.3 y §19, pero aún no existe.
+2. El inventario de terceros está referenciado en la especificación §18.2, pero aún no existe.
 
 ## 4. Decisiones confirmadas
 
@@ -44,6 +43,7 @@ No se resuelve aquí. Se registra para no convertirlo en un supuesto silencioso.
 - Los ADR se almacenan en `docs/adr/` como `ADR-NNNN-titulo-corto.md` (4 dígitos, secuenciales, no reutilizables). La plantilla base es `docs/adr/0000-template.md`. Estados permitidos: `Proposed`, `Accepted`, `Rejected`, `Superseded` (especificación §19.4).
 - La matriz de trazabilidad vive en `docs/traceability.md` como tabla Markdown con columnas `Req ID`, `Descripción breve`, `Diseño`, `ADR`, `Componentes`, `Tests`, `Estado`, `Evidencia CI`, `Notas` (especificación §12.1, §12.4). Su poblado es un paso separado.
 - La documentación pública de API se escribe como comentarios Doxygen (`/** ... */`) en los headers públicos bajo `include/logcore/`, sin configurar generador por ahora. La especificación sigue siendo la fuente de comportamiento; los comentarios se actualizan en el mismo cambio que la API (especificación §15).
+- El canal privado de reporte de vulnerabilidades es GitHub Security Advisories del repositorio (especificación §18.4).
 
 ## 5. Aplicación práctica
 

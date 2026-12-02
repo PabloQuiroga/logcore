@@ -4,7 +4,7 @@ Este documento define el proceso mínimo para reportar y gestionar vulnerabilida
 
 ## Reporte de vulnerabilidades
 
-- **Canal privado:** PENDIENTE DE DECISIÓN. Debe definirse un canal privado antes de publicar la política final.
+- **Canal privado:** usar [GitHub Security Advisories](https://github.com/PabloQuiroga/logcore/security/advisories/new) del repositorio.
 - Los reportes no deben requerir la publicación de detalles técnicos sensibles en issues públicos.
 - No se deben incluir detalles de explotación, pruebas de concepto sensibles ni información que facilite el abuso en issues, pull requests u otros espacios públicos.
 
