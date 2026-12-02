@@ -16,8 +16,8 @@ Estado: **poblado inicial de requisitos.** La columna `Diseño` enlaza los artef
 | RF-008 | CustomSink | [core-logger.md](design/core-logger.md), [sinks.md](design/sinks.md) | [ADR-0001](adr/0001-sink-ownership.md) | | | Pendiente | | |
 | RF-009 | Formato de salida | [core-logger.md](design/core-logger.md) | | | | Pendiente | | |
 | RF-010 | Escape de contenido | [core-logger.md](design/core-logger.md) | | | | Pendiente | | |
-| RF-011 | Formato printf | [core-logger.md](design/core-logger.md) | [ADR-0003](adr/0003-result-and-diagnostic-model.md) | | | Pendiente | | |
-| RF-012 | Tamaño de mensajes | [core-logger.md](design/core-logger.md) | [ADR-0003](adr/0003-result-and-diagnostic-model.md) | | | Pendiente | | |
+| RF-011 | Formato printf | [core-logger.md](design/core-logger.md) | [ADR-0003](adr/0003-result-and-diagnostic-model.md), [ADR-0004](adr/0004-format-validation-before-vsnprintf.md) | | | Pendiente | | |
+| RF-012 | Tamaño de mensajes | [core-logger.md](design/core-logger.md) | [ADR-0003](adr/0003-result-and-diagnostic-model.md), [ADR-0004](adr/0004-format-validation-before-vsnprintf.md) | | | Pendiente | | |
 | RF-013 | Errores de escritura | [core-logger.md](design/core-logger.md) | [ADR-0003](adr/0003-result-and-diagnostic-model.md) | | | Pendiente | | |
 | RF-014 | Flush | [core-logger.md](design/core-logger.md) | [ADR-0003](adr/0003-result-and-diagnostic-model.md) | | | Pendiente | | |
 | RF-015 | Destrucción | [core-logger.md](design/core-logger.md), [platform.md](design/platform.md) | [ADR-0001](adr/0001-sink-ownership.md), [ADR-0002](adr/0002-logger-synchronization-model.md) | | | Pendiente | | |
@@ -35,7 +35,7 @@ Estado: **poblado inicial de requisitos.** La columna `Diseño` enlaza los artef
 | RNF-011 | Testing | | | | | Pendiente | | |
 | RNF-012 | Sanitizadores | | | | | Pendiente | | |
 | RNF-013 | Dependencias | [core-logger.md](design/core-logger.md), [platform.md](design/platform.md) | | | | Pendiente | | |
-| RNF-014 | Pruebas del parser | | | | | Pendiente | | |
+| RNF-014 | Pruebas del parser | | [ADR-0004](adr/0004-format-validation-before-vsnprintf.md) | | | Pendiente | | |
 | RNF-015 | Pruebas de concurrencia | [core-logger.md](design/core-logger.md), [platform.md](design/platform.md) | [ADR-0002](adr/0002-logger-synchronization-model.md) | | | Pendiente | | |
 | RNF-016 | Stress testing | | | | | Pendiente | | |
 | RNF-017 | Pruebas independientes | | | | | Pendiente | | |
