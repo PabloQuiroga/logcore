@@ -57,3 +57,8 @@ dkms.conf
 # IDE
 .idea/
 
+# CMake / build
+/build/
+/build-*/
+/cmake-build-*/
+
