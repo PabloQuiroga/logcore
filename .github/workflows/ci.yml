@@ -10,15 +10,20 @@ on:
       - develop
       - main
 
+permissions:
+  contents: read
+
 concurrency:
   group: ci-${{ github.workflow }}-${{ github.ref }}
   cancel-in-progress: true
 
 jobs:
+  # Pull requests: reduced matrix (Release only) for fast feedback.
   build:
     if: github.event_name == 'pull_request'
     name: build (${{ matrix.platform.name }}, Release, shared=${{ matrix.shared }})
     runs-on: ${{ matrix.platform.os }}
+    timeout-minutes: 15
     strategy:
       fail-fast: false
       max-parallel: 8
@@ -33,18 +38,6 @@ jobs:
     steps:
       - name: Checkout
         uses: actions/checkout@v4
-
-      - name: Cache build files
-        uses: actions/cache@v4
-        with:
-          path: |
-            build
-            ~/.cache/ccache
-            C:\Users\runneradmin\AppData\Local\Temp\ccache
-          key: ci-pr-${{ runner.os }}-${{ matrix.platform.name }}-release-shared-${{ matrix.shared }}-${{ hashFiles('**/CMakeLists.txt', '**/*.cmake', '.github/workflows/ci.yml') }}
-          restore-keys: |
-            ci-pr-${{ runner.os }}-${{ matrix.platform.name }}-release-shared-${{ matrix.shared }}-
-            ci-pr-${{ runner.os }}-${{ matrix.platform.name }}-
 
       - name: Configure
         shell: bash
@@ -67,10 +60,12 @@ jobs:
       - name: Test
         run: ctest --test-dir build -C Release --output-on-failure
 
+  # Pushes: Release OFF/ON and Debug OFF on both integration branches.
   build-full:
     if: github.event_name == 'push'
-    name: build-full (${{ matrix.platform.name }}, ${{ matrix.build_type }}, shared=${{ matrix.shared }})
+    name: build-full (${{ matrix.platform.name }}, ${{ matrix.configuration.build_type }}, shared=${{ matrix.configuration.shared }})
     runs-on: ${{ matrix.platform.os }}
+    timeout-minutes: 15
     strategy:
       fail-fast: false
       max-parallel: 8
@@ -88,19 +83,6 @@ jobs:
     steps:
       - name: Checkout
         uses: actions/checkout@v4
-
-      - name: Cache build files
-        uses: actions/cache@v4
-        with:
-          path: |
-            build
-            ~/.cache/ccache
-            C:\Users\runneradmin\AppData\Local\Temp\ccache
-          key: ci-full-${{ runner.os }}-${{ matrix.platform.name }}-${{ matrix.configuration.build_type }}-shared-${{ matrix.configuration.shared }}-${{ hashFiles('**/CMakeLists.txt', '**/*.cmake', '.github/workflows/ci.yml') }}
-          restore-keys: |
-            ci-full-${{ runner.os }}-${{ matrix.platform.name }}-${{ matrix.configuration.build_type }}-shared-${{ matrix.configuration.shared }}-
-            ci-full-${{ runner.os }}-${{ matrix.platform.name }}-${{ matrix.configuration.build_type }}-
-            ci-full-${{ runner.os }}-${{ matrix.platform.name }}-
 
       - name: Configure
         shell: bash
@@ -122,3 +104,44 @@ jobs:
 
       - name: Test
         run: ctest --test-dir build -C ${{ matrix.configuration.build_type }} --output-on-failure
+
+  # Main only: completes the Debug + shared=ON combination required by spec §13.1.
+  build-main-debug-shared:
+    if: github.event_name == 'push' && github.ref == 'refs/heads/main'
+    name: build-main (${{ matrix.platform.name }}, Debug, shared=ON)
+    runs-on: ${{ matrix.platform.os }}
+    timeout-minutes: 15
+    strategy:
+      fail-fast: false
+      max-parallel: 8
+      matrix:
+        platform:
+          - { os: macos-latest, name: macos-appleclang, cc: clang }
+          - { os: ubuntu-latest, name: linux-gcc, cc: gcc }
+          - { os: ubuntu-latest, name: linux-clang, cc: clang }
+          - { os: windows-latest, name: windows-msvc, cc: cl }
+
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Configure
+        shell: bash
+        run: |
+          args=(
+            -S .
+            -B build
+            -DCMAKE_BUILD_TYPE=Debug
+            -DBUILD_SHARED_LIBS=ON
+            -DLOGCORE_BUILD_TESTS=ON
+          )
+          if [[ "${{ runner.os }}" != "Windows" ]]; then
+            args+=(-DCMAKE_C_COMPILER=${{ matrix.platform.cc }})
+          fi
+          cmake "${args[@]}"
+
+      - name: Build
+        run: cmake --build build --config Debug --parallel
+
+      - name: Test
+        run: ctest --test-dir build -C Debug --output-on-failure
