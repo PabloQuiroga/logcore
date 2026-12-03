@@ -1,0 +1,17 @@
+set(UNITY_SOURCE_DIR ${CMAKE_CURRENT_SOURCE_DIR}/../third_party/unity)
+
+add_library(unity STATIC ${UNITY_SOURCE_DIR}/src/unity.c)
+target_include_directories(unity PUBLIC ${UNITY_SOURCE_DIR}/src)
+set_target_properties(unity PROPERTIES
+  C_STANDARD 17
+  C_STANDARD_REQUIRED ON
+  C_EXTENSIONS OFF
+)
+
+add_executable(logcore_unit_smoke test_unit_smoke.c)
+# Infrastructure-only smoke test: it does not use LogCore.
+# Product tests must link against LogCore::LogCore.
+target_link_libraries(logcore_unit_smoke PRIVATE unity)
+
+add_test(NAME unit_smoke COMMAND logcore_unit_smoke)
+set_tests_properties(unit_smoke PROPERTIES LABELS "unit;infrastructure")

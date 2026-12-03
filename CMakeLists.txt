@@ -76,3 +76,8 @@ install(FILES
   ${CMAKE_CURRENT_BINARY_DIR}/LogCoreConfigVersion.cmake
   DESTINATION ${CMAKE_INSTALL_LIBDIR}/cmake/LogCore
 )
+
+if(LOGCORE_BUILD_TESTS)
+  enable_testing()
+  add_subdirectory(tests)
+endif()
