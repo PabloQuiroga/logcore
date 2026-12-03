@@ -2,10 +2,10 @@
 
 Inventario requerido por `docs/specification.md` §18.2.
 
-Estado actual: **no hay componentes de terceros incorporados al repositorio**.
+Estado actual: **Unity está incorporado como framework de testing**.
 
-> Nota: RNF-013 establece que Unity será el framework de unit testing, vendorizado en `tests/third_party/unity/` con una versión fijada. A la fecha de este documento, Unity **no** está incorporado; cuando se incorpore, deberá agregarse una fila con versión, licencia, procedencia y verificación de compatibilidad.
+> RNF-013 establece que Unity será el framework de unit testing, vendorizado en `tests/third_party/unity/` con una versión fijada. No se incorporan otros componentes de terceros.
 
 | Nombre | Versión | Licencia | Propósito | Procedencia | Ubicación / incorporación | Estado de mantenimiento |
 |---|---|---|---|---|---|---|
-| _Ninguno incorporado actualmente_ | - | - | - | - | - | - |
+| Unity | v2.7.0 | MIT | Framework de pruebas unitarias | [ThrowTheSwitch/Unity](https://github.com/ThrowTheSwitch/Unity), tag `v2.7.0` | Vendorizado en `tests/third_party/unity/`; subconjunto mínimo (`src/unity.c`, `src/unity.h`, `src/unity_internals.h`) y `LICENSE.txt` | Activo; release estable verificada desde GitHub |

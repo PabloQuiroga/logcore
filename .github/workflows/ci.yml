@@ -37,6 +37,7 @@ jobs:
             -B build
             -DCMAKE_BUILD_TYPE=${{ matrix.build_type }}
             -DBUILD_SHARED_LIBS=${{ matrix.shared }}
+            -DLOGCORE_BUILD_TESTS=ON
           )
           if [[ "${{ runner.os }}" != "Windows" ]]; then
             args+=(-DCMAKE_C_COMPILER=${{ matrix.platform.cc }})
@@ -45,3 +46,6 @@ jobs:
 
       - name: Build
         run: cmake --build build --config ${{ matrix.build_type }}
+
+      - name: Test
+        run: ctest --test-dir build -C ${{ matrix.build_type }} --output-on-failure
