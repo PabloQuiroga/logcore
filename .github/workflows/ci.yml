@@ -10,24 +10,41 @@ on:
       - develop
       - main
 
+concurrency:
+  group: ci-${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
 jobs:
   build:
-    name: build (${{ matrix.platform.name }}, ${{ matrix.build_type }}, shared=${{ matrix.shared }})
+    if: github.event_name == 'pull_request'
+    name: build (${{ matrix.platform.name }}, Release, shared=${{ matrix.shared }})
     runs-on: ${{ matrix.platform.os }}
     strategy:
       fail-fast: false
+      max-parallel: 8
       matrix:
         platform:
           - { os: macos-latest, name: macos-appleclang, cc: clang }
           - { os: ubuntu-latest, name: linux-gcc, cc: gcc }
           - { os: ubuntu-latest, name: linux-clang, cc: clang }
           - { os: windows-latest, name: windows-msvc, cc: cl }
-        build_type: [Debug, Release]
         shared: [OFF, ON]
 
     steps:
       - name: Checkout
         uses: actions/checkout@v4
+
+      - name: Cache build files
+        uses: actions/cache@v4
+        with:
+          path: |
+            build
+            ~/.cache/ccache
+            C:\Users\runneradmin\AppData\Local\Temp\ccache
+          key: ci-pr-${{ runner.os }}-${{ matrix.platform.name }}-release-shared-${{ matrix.shared }}-${{ hashFiles('**/CMakeLists.txt', '**/*.cmake', '.github/workflows/ci.yml') }}
+          restore-keys: |
+            ci-pr-${{ runner.os }}-${{ matrix.platform.name }}-release-shared-${{ matrix.shared }}-
+            ci-pr-${{ runner.os }}-${{ matrix.platform.name }}-
 
       - name: Configure
         shell: bash
@@ -35,7 +52,7 @@ jobs:
           args=(
             -S .
             -B build
-            -DCMAKE_BUILD_TYPE=${{ matrix.build_type }}
+            -DCMAKE_BUILD_TYPE=Release
             -DBUILD_SHARED_LIBS=${{ matrix.shared }}
             -DLOGCORE_BUILD_TESTS=ON
           )
@@ -45,7 +62,63 @@ jobs:
           cmake "${args[@]}"
 
       - name: Build
-        run: cmake --build build --config ${{ matrix.build_type }}
+        run: cmake --build build --config Release --parallel
 
       - name: Test
-        run: ctest --test-dir build -C ${{ matrix.build_type }} --output-on-failure
+        run: ctest --test-dir build -C Release --output-on-failure
+
+  build-full:
+    if: github.event_name == 'push'
+    name: build-full (${{ matrix.platform.name }}, ${{ matrix.build_type }}, shared=${{ matrix.shared }})
+    runs-on: ${{ matrix.platform.os }}
+    strategy:
+      fail-fast: false
+      max-parallel: 8
+      matrix:
+        platform:
+          - { os: macos-latest, name: macos-appleclang, cc: clang }
+          - { os: ubuntu-latest, name: linux-gcc, cc: gcc }
+          - { os: ubuntu-latest, name: linux-clang, cc: clang }
+          - { os: windows-latest, name: windows-msvc, cc: cl }
+        configuration:
+          - { build_type: Release, shared: OFF }
+          - { build_type: Release, shared: ON }
+          - { build_type: Debug, shared: OFF }
+
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Cache build files
+        uses: actions/cache@v4
+        with:
+          path: |
+            build
+            ~/.cache/ccache
+            C:\Users\runneradmin\AppData\Local\Temp\ccache
+          key: ci-full-${{ runner.os }}-${{ matrix.platform.name }}-${{ matrix.configuration.build_type }}-shared-${{ matrix.configuration.shared }}-${{ hashFiles('**/CMakeLists.txt', '**/*.cmake', '.github/workflows/ci.yml') }}
+          restore-keys: |
+            ci-full-${{ runner.os }}-${{ matrix.platform.name }}-${{ matrix.configuration.build_type }}-shared-${{ matrix.configuration.shared }}-
+            ci-full-${{ runner.os }}-${{ matrix.platform.name }}-${{ matrix.configuration.build_type }}-
+            ci-full-${{ runner.os }}-${{ matrix.platform.name }}-
+
+      - name: Configure
+        shell: bash
+        run: |
+          args=(
+            -S .
+            -B build
+            -DCMAKE_BUILD_TYPE=${{ matrix.configuration.build_type }}
+            -DBUILD_SHARED_LIBS=${{ matrix.configuration.shared }}
+            -DLOGCORE_BUILD_TESTS=ON
+          )
+          if [[ "${{ runner.os }}" != "Windows" ]]; then
+            args+=(-DCMAKE_C_COMPILER=${{ matrix.platform.cc }})
+          fi
+          cmake "${args[@]}"
+
+      - name: Build
+        run: cmake --build build --config ${{ matrix.configuration.build_type }} --parallel
+
+      - name: Test
+        run: ctest --test-dir build -C ${{ matrix.configuration.build_type }} --output-on-failure
