@@ -9,7 +9,9 @@ set_target_properties(unity PROPERTIES
 )
 
 add_executable(logcore_unit_smoke test_unit_smoke.c)
-target_link_libraries(logcore_unit_smoke PRIVATE unity LogCore::LogCore)
+# Infrastructure-only smoke test: it does not use LogCore.
+# Product tests must link against LogCore::LogCore.
+target_link_libraries(logcore_unit_smoke PRIVATE unity)
 
 add_test(NAME unit_smoke COMMAND logcore_unit_smoke)
 set_tests_properties(unit_smoke PROPERTIES LABELS "unit;infrastructure")
