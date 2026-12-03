@@ -1,0 +1,47 @@
+name: CI
+
+on:
+  push:
+    branches:
+      - develop
+      - main
+  pull_request:
+    branches:
+      - develop
+      - main
+
+jobs:
+  build:
+    name: build (${{ matrix.platform.name }}, ${{ matrix.build_type }}, shared=${{ matrix.shared }})
+    runs-on: ${{ matrix.platform.os }}
+    strategy:
+      fail-fast: false
+      matrix:
+        platform:
+          - { os: macos-latest, name: macos-appleclang, cc: clang }
+          - { os: ubuntu-latest, name: linux-gcc, cc: gcc }
+          - { os: ubuntu-latest, name: linux-clang, cc: clang }
+          - { os: windows-latest, name: windows-msvc, cc: cl }
+        build_type: [Debug, Release]
+        shared: [OFF, ON]
+
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Configure
+        shell: bash
+        run: |
+          args=(
+            -S .
+            -B build
+            -DCMAKE_BUILD_TYPE=${{ matrix.build_type }}
+            -DBUILD_SHARED_LIBS=${{ matrix.shared }}
+          )
+          if [[ "${{ runner.os }}" != "Windows" ]]; then
+            args+=(-DCMAKE_C_COMPILER=${{ matrix.platform.cc }})
+          fi
+          cmake "${args[@]}"
+
+      - name: Build
+        run: cmake --build build --config ${{ matrix.build_type }}
