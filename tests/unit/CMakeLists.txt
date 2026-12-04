@@ -15,3 +15,10 @@ target_link_libraries(logcore_unit_smoke PRIVATE unity)
 
 add_test(NAME unit_smoke COMMAND logcore_unit_smoke)
 set_tests_properties(unit_smoke PROPERTIES LABELS "unit;infrastructure")
+
+add_executable(logcore_unit_internal_test_hooks test_internal_test_hooks.c)
+target_link_libraries(logcore_unit_internal_test_hooks PRIVATE unity logcore_test_support)
+target_include_directories(logcore_unit_internal_test_hooks PRIVATE ${CMAKE_CURRENT_SOURCE_DIR}/../../src)
+
+add_test(NAME internal_test_hooks COMMAND logcore_unit_internal_test_hooks)
+set_tests_properties(internal_test_hooks PROPERTIES LABELS "unit;infrastructure;test-support")
