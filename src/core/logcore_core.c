@@ -1,7 +1,9 @@
 #include "logcore/logcore.h"
 #include "internal/logcore_internal.h"
+#include "internal/logcore_internal_alloc.h"
 
 #include <stdlib.h>
+#include <string.h>
 
 static LogStatus logcore_internal_acquire_gate(Logger *logger) {
     for (;;) {
@@ -89,11 +91,12 @@ LogStatus logcore_logger_create(Logger **out_logger) {
     }
     *out_logger = NULL;
 
-    Logger *logger = (Logger *)calloc(1, sizeof(*logger));
+    Logger *logger = (Logger *)logcore_internal_alloc(sizeof(*logger));
     if (logger == NULL) {
         return LOG_STATUS_OUT_OF_MEMORY;
     }
 
+    memset(logger, 0, sizeof(*logger));
     logger->level = LOG_LEVEL_INFO;
     logger->name = NULL;
     logger->sink_count = 0;
@@ -103,7 +106,7 @@ LogStatus logcore_logger_create(Logger **out_logger) {
 
     const LogStatus status = logcore_platform_mutex_init(&logger->mutex);
     if (status != LOG_STATUS_OK) {
-        free(logger);
+        logcore_internal_free(logger);
         return status;
     }
     logger->mutex_initialized = true;
@@ -142,8 +145,8 @@ LogStatus logcore_logger_destroy(Logger **logger) {
     instance->mutex_initialized = false;
 
     atomic_store_explicit(&instance->lifecycle_state, LOGCORE_LIFECYCLE_DESTROYED, memory_order_release);
-    free(instance->name);
-    free(instance);
+    logcore_internal_free(instance->name);
+    logcore_internal_free(instance);
     *logger = NULL;
 
     return LOG_STATUS_OK;
