@@ -42,6 +42,10 @@ if(BUILD_SHARED_LIBS)
   )
 endif()
 
+if(LOGCORE_BUILD_TESTS)
+  target_compile_definitions(logcore PRIVATE LOGCORE_TEST_HOOKS_EXPORT)
+endif()
+
 target_include_directories(logcore
   PUBLIC
     $<BUILD_INTERFACE:${CMAKE_CURRENT_SOURCE_DIR}/include>
