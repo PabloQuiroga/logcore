@@ -43,7 +43,9 @@ if(BUILD_SHARED_LIBS)
 endif()
 
 if(LOGCORE_BUILD_TESTS)
-  target_compile_definitions(logcore PRIVATE LOGCORE_TEST_HOOKS_EXPORT)
+  # Public so test executables see matching import/export decoration on Windows shared builds.
+  # This build configuration is not installed (tests are off for installs).
+  target_compile_definitions(logcore PUBLIC LOGCORE_TEST_HOOKS_EXPORT)
 endif()
 
 target_include_directories(logcore
