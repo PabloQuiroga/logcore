@@ -1,4 +1,5 @@
 #include "platform/logcore_platform.h"
+#include "internal/logcore_internal_alloc.h"
 
 #if !defined(_WIN32)
   #include <errno.h>
@@ -7,6 +8,10 @@
 LogStatus logcore_platform_mutex_init(logcore_platform_mutex_t *mutex) {
     if (mutex == NULL) {
         return LOG_STATUS_INVALID_ARGUMENT;
+    }
+
+    if (logcore_internal_mutex_init_should_fail()) {
+        return LOG_STATUS_PLATFORM_FAILURE;
     }
 
 #if defined(_WIN32)
