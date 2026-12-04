@@ -25,11 +25,11 @@ Referencian los contratos normativos de la especificación; no los reemplazan.
 - [x] **CA-3:** un logger recién creado no tiene nombre (`NULL`).
 - [x] **CA-4:** un logger recién creado no tiene sinks asociados.
 - [x] **CA-5:** la creación no requiere inicialización global.
-- [ ] **CA-6:** si la creación falla, se liberan los recursos parciales y no se publica una instancia parcialmente inicializada.
+- [x] **CA-6:** si la creación falla, se liberan los recursos parciales y no se publica una instancia parcialmente inicializada.
 - [x] **CA-7:** `out_logger` es obligatorio; si es `NULL`, la operación devuelve `LOG_STATUS_INVALID_ARGUMENT`.
 - [x] **CA-8:** cuando `out_logger` no es `NULL`, `*out_logger` se establece en `NULL` antes de las demás validaciones.
 - [x] **CA-9:** el logger se publica únicamente después de completar todas las inicializaciones; el lifecycle queda en `ACTIVE` y el admission gate habilitado.
-- [ ] **CA-10:** los errores de creación se informan como `LOG_STATUS_OUT_OF_MEMORY`, `LOG_STATUS_PLATFORM_FAILURE` o `LOG_STATUS_INTERNAL_ERROR` según el contrato de §5.3.1.
+- [~] **CA-10:** los errores de creación se informan como `LOG_STATUS_OUT_OF_MEMORY`, `LOG_STATUS_PLATFORM_FAILURE` o `LOG_STATUS_INTERNAL_ERROR` según el contrato de §5.3.1. (cubierto `OUT_OF_MEMORY` y `PLATFORM_FAILURE`; `INTERNAL_ERROR` reservado para inconsistencia interna no alcanzada por la implementación mínima actual).
 
 ## Análisis detallado de cambios incluidos
 
@@ -54,7 +54,9 @@ Referencian los contratos normativos de la especificación; no los reemplazan.
 | `create` inicializa cero sinks | unit | RF-001 | Green | Verificado vía `logcore_logger_get_sink_count`. |
 | `create` deja el logger `ACTIVE` | unit | RF-001 | Green | Verificado vía `logcore_logger_is_active`. |
 | `create` produce instancias independientes | unit | RF-001 | Green | Dos punteros distintos y ambos activos. |
-| fallo de creación no publica instancia parcial | unit | RF-001 | Pendiente | Requiere definir mecanismo de inyección interna para forzar fallo (allocator/mutex, §10.4). |
+| fallo OOM en creación no publica instancia parcial | unit | RF-001 | Green | Inyección de allocator; verifica `OUT_OF_MEMORY`, `out_logger == NULL` y sin frees. |
+| fallo de `mutex_init` libera recursos y no publica instancia | unit | RF-001 | Green | Inyección de mutex/allocator; verifica `PLATFORM_FAILURE`, `out_logger == NULL` y balance alloc/free. |
+| fallo de creación por inconsistencia interna (`INTERNAL_ERROR`) | unit | RF-001 | Pendiente | No hay ruta interna actual que produzca esta condición en `create`; se cubrirá si aparece en la implementación. |
 
 ## Consideraciones futuras
 
