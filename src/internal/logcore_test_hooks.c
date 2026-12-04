@@ -1,0 +1,68 @@
+#include "internal/logcore_test_hooks.h"
+
+#include <stdlib.h>
+
+static void *logcore_default_alloc(size_t size, void *user_data) {
+    (void)user_data;
+    return malloc(size);
+}
+
+static void logcore_default_dealloc(void *ptr, void *user_data) {
+    (void)user_data;
+    free(ptr);
+}
+
+static LogCoreTestAllocator g_allocator = {
+    logcore_default_alloc,
+    logcore_default_dealloc,
+    NULL
+};
+
+static LogCoreTestPlatformHooks g_platform_hooks = { NULL, NULL };
+
+int logcore_test_set_allocator(const LogCoreTestAllocator *allocator) {
+    if (allocator == NULL || allocator->alloc == NULL || allocator->dealloc == NULL) {
+        return 0;
+    }
+    g_allocator = *allocator;
+    return 1;
+}
+
+void logcore_test_reset_allocator(void) {
+    g_allocator.alloc = logcore_default_alloc;
+    g_allocator.dealloc = logcore_default_dealloc;
+    g_allocator.user_data = NULL;
+}
+
+int logcore_test_set_platform_hooks(const LogCoreTestPlatformHooks *hooks) {
+    if (hooks == NULL) {
+        return 0;
+    }
+    g_platform_hooks = *hooks;
+    return 1;
+}
+
+void logcore_test_reset_platform_hooks(void) {
+    g_platform_hooks.mutex_init = NULL;
+    g_platform_hooks.user_data = NULL;
+}
+
+void logcore_test_reset_all(void) {
+    logcore_test_reset_allocator();
+    logcore_test_reset_platform_hooks();
+}
+
+void *logcore_internal_alloc(size_t size) {
+    return g_allocator.alloc(size, g_allocator.user_data);
+}
+
+void logcore_internal_free(void *ptr) {
+    g_allocator.dealloc(ptr, g_allocator.user_data);
+}
+
+int logcore_internal_mutex_init_should_fail(void) {
+    if (g_platform_hooks.mutex_init == NULL) {
+        return 0;
+    }
+    return g_platform_hooks.mutex_init(g_platform_hooks.user_data) == LOGCORE_TEST_MUTEX_INIT_FAIL;
+}
