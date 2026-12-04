@@ -47,12 +47,13 @@ Referencian los contratos normativos de la especificación; no los reemplazan.
 
 | Caso | Tipo | Requisito | Estado | Notas |
 |---|---|---|---|---|
-| `create` rechaza `out_logger == NULL` | unit | RF-001 | Green | Verificado localmente; espera `LOG_STATUS_INVALID_ARGUMENT`. |
-| `create` inicializa nivel `INFO` | unit | RF-001 | Green | Verificado vía `get_level`. |
-| `create` inicializa nombre `NULL` | unit | RF-001 | Green | Verificado vía `get_name`. |
-| `create` inicializa cero sinks | unit | RF-001 | Green | Verificado vía `get_sink_count`. |
-| `create` deja el logger `ACTIVE` | unit | RF-001 | Green | Verificado vía `is_active`. |
-| múltiples instancias independientes | unit | RF-001 | Green | Dos punteros distintos y ambos activos. |
+| `create` rechaza `out_logger == NULL` | unit | RF-001 | Green | Espera `LOG_STATUS_INVALID_ARGUMENT`. |
+| `create` no expone puntero basura en éxito | unit | RF-001 | Green | Prefija `*out_logger` con valor centinela y verifica publicación válida/limpia en éxito; CA-8 queda cubierto parcialmente por ausencia de inyección de fallos. |
+| `create` inicializa nivel `INFO` | unit | RF-001 | Green | Verificado vía `logcore_logger_get_level`. |
+| `create` inicializa nombre `NULL` | unit | RF-001 | Green | Verificado vía `logcore_logger_get_name`. |
+| `create` inicializa cero sinks | unit | RF-001 | Green | Verificado vía `logcore_logger_get_sink_count`. |
+| `create` deja el logger `ACTIVE` | unit | RF-001 | Green | Verificado vía `logcore_logger_is_active`. |
+| `create` produce instancias independientes | unit | RF-001 | Green | Dos punteros distintos y ambos activos. |
 | fallo de creación no publica instancia parcial | unit | RF-001 | Pendiente | Requiere definir mecanismo de inyección interna para forzar fallo (allocator/mutex, §10.4). |
 
 ## Consideraciones futuras
