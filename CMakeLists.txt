@@ -15,6 +15,14 @@ option(LOGCORE_BUILD_TESTS "Build LogCore tests" OFF)
 add_library(logcore src/core/logcore_core.c)
 add_library(LogCore::LogCore ALIAS logcore)
 
+add_library(logcore_test_support STATIC src/internal/logcore_test_hooks.c)
+target_include_directories(logcore_test_support PRIVATE ${CMAKE_CURRENT_SOURCE_DIR}/src)
+set_target_properties(logcore_test_support PROPERTIES
+  C_STANDARD 17
+  C_STANDARD_REQUIRED ON
+  C_EXTENSIONS OFF
+)
+
 set_target_properties(logcore PROPERTIES
   C_STANDARD 17
   C_STANDARD_REQUIRED ON
