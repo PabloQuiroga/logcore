@@ -117,7 +117,7 @@ LogStatus logcore_logger_destroy(Logger **logger) {
     }
 
     Logger *instance = *logger;
-    const int state = logcore_atomic_int_load(&instance->lifecycle_state);
+    const int state = atomic_load_explicit(&instance->lifecycle_state, memory_order_acquire);
     if (state == LOGCORE_LIFECYCLE_FAULTED) {
         return LOG_STATUS_PLATFORM_FAILURE;
     }
