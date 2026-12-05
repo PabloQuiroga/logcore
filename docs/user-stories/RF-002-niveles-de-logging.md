@@ -4,7 +4,7 @@
 
 - **Requisito:** RF-002
 - **Fuente:** `docs/specification.md` §4 (RF-002), §5.1, §5.3.2, §10.3
-- **Estado:** En progreso
+- **Estado:** Verificada (CA-9/CA-10 condicionales a la ruta de logging RF-003/RF-011)
 - **Rama:** `rf/RF-002-niveles-de-logging`
 - **Diseño:** `docs/design/core-logger.md`
 - **ADR:** `docs/adr/0002-logger-synchronization-model.md`
