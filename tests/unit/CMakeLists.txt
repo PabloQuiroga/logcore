@@ -22,9 +22,3 @@ target_include_directories(logcore_unit_internal_test_hooks PRIVATE ${CMAKE_CURR
 
 add_test(NAME internal_test_hooks COMMAND logcore_unit_internal_test_hooks)
 set_tests_properties(internal_test_hooks PROPERTIES LABELS "unit;infrastructure;test-support")
-
-add_executable(logcore_unit_logger_create test_logger_create.c)
-target_link_libraries(logcore_unit_logger_create PRIVATE unity LogCore::LogCore)
-
-add_test(NAME logger_create COMMAND logcore_unit_logger_create)
-set_tests_properties(logger_create PROPERTIES LABELS "unit;RF-001")

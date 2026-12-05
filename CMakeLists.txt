@@ -12,10 +12,7 @@ include(CMakePackageConfigHelpers)
 option(BUILD_SHARED_LIBS "Build LogCore as a shared library" OFF)
 option(LOGCORE_BUILD_TESTS "Build LogCore tests" OFF)
 
-add_library(logcore
-  src/core/logcore_core.c
-  src/platform/logcore_platform.c
-)
+add_library(logcore src/core/logcore_core.c)
 add_library(LogCore::LogCore ALIAS logcore)
 
 add_library(logcore_test_support STATIC src/internal/logcore_test_hooks.c)
@@ -38,10 +35,6 @@ set_target_properties(logcore PROPERTIES
 
 if(BUILD_SHARED_LIBS)
   set_target_properties(logcore PROPERTIES POSITION_INDEPENDENT_CODE ON)
-  target_compile_definitions(logcore
-    PUBLIC LOGCORE_BUILD_SHARED
-    PRIVATE LOGCORE_EXPORTS
-  )
 endif()
 
 target_include_directories(logcore
