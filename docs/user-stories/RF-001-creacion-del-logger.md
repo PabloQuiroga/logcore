@@ -4,7 +4,7 @@
 
 - **Requisito:** RF-001
 - **Fuente:** `docs/specification.md` §4 (RF-001), §5.1, §5.3.1, §6.1, §9.1, §10.3, §10.4
-- **Estado:** En progreso
+- **Estado:** Verificada (CA-10 parcial/condicional: `INTERNAL_ERROR` sin ruta real en `create`)
 - **Rama:** `rf/RF-001-creacion-del-logger`
 - **Diseño:** `docs/design/core-logger.md`, `docs/design/platform.md`
 - **ADR:** `docs/adr/0002-logger-synchronization-model.md`
