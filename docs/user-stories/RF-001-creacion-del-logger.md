@@ -4,11 +4,11 @@
 
 - **Requisito:** RF-001
 - **Fuente:** `docs/specification.md` §4 (RF-001), §5.1, §5.3.1, §6.1, §9.1, §10.3, §10.4
-- **Estado:** En progreso
+- **Estado:** En análisis
 - **Rama:** `rf/RF-001-creacion-del-logger`
 - **Diseño:** `docs/design/core-logger.md`, `docs/design/platform.md`
 - **ADR:** `docs/adr/0002-logger-synchronization-model.md`
-- **Tests:** `tests/unit/test_logger_create.c`
+- **Test RED:** `tests/unit/test_logger_create.c`
 
 ## Historia de usuario
 
@@ -20,15 +20,15 @@ para organizar el logging de mi aplicación sin inicialización global y sin com
 
 Referencian los contratos normativos de la especificación; no los reemplazan.
 
-- [x] **CA-1:** se pueden crear múltiples instancias independientes.
-- [x] **CA-2:** un logger recién creado tiene nivel `LOG_LEVEL_INFO`.
-- [x] **CA-3:** un logger recién creado no tiene nombre (`NULL`).
-- [x] **CA-4:** un logger recién creado no tiene sinks asociados.
-- [x] **CA-5:** la creación no requiere inicialización global.
+- [ ] **CA-1:** se pueden crear múltiples instancias independientes.
+- [ ] **CA-2:** un logger recién creado tiene nivel `LOG_LEVEL_INFO`.
+- [ ] **CA-3:** un logger recién creado no tiene nombre (`NULL`).
+- [ ] **CA-4:** un logger recién creado no tiene sinks asociados.
+- [ ] **CA-5:** la creación no requiere inicialización global.
 - [ ] **CA-6:** si la creación falla, se liberan los recursos parciales y no se publica una instancia parcialmente inicializada.
-- [x] **CA-7:** `out_logger` es obligatorio; si es `NULL`, la operación devuelve `LOG_STATUS_INVALID_ARGUMENT`.
-- [x] **CA-8:** cuando `out_logger` no es `NULL`, `*out_logger` se establece en `NULL` antes de las demás validaciones.
-- [x] **CA-9:** el logger se publica únicamente después de completar todas las inicializaciones; el lifecycle queda en `ACTIVE` y el admission gate habilitado.
+- [ ] **CA-7:** `out_logger` es obligatorio; si es `NULL`, la operación devuelve `LOG_STATUS_INVALID_ARGUMENT`.
+- [ ] **CA-8:** cuando `out_logger` no es `NULL`, `*out_logger` se establece en `NULL` antes de las demás validaciones.
+- [ ] **CA-9:** el logger se publica únicamente después de completar todas las inicializaciones; el lifecycle queda en `ACTIVE` y el admission gate habilitado.
 - [ ] **CA-10:** los errores de creación se informan como `LOG_STATUS_OUT_OF_MEMORY`, `LOG_STATUS_PLATFORM_FAILURE` o `LOG_STATUS_INTERNAL_ERROR` según el contrato de §5.3.1.
 
 ## Análisis detallado de cambios incluidos
@@ -47,12 +47,12 @@ Referencian los contratos normativos de la especificación; no los reemplazan.
 
 | Caso | Tipo | Requisito | Estado | Notas |
 |---|---|---|---|---|
-| `create` rechaza `out_logger == NULL` | unit | RF-001 | Green | Verificado localmente; espera `LOG_STATUS_INVALID_ARGUMENT`. |
-| `create` inicializa nivel `INFO` | unit | RF-001 | Green | Verificado vía `get_level`. |
-| `create` inicializa nombre `NULL` | unit | RF-001 | Green | Verificado vía `get_name`. |
-| `create` inicializa cero sinks | unit | RF-001 | Green | Verificado vía `get_sink_count`. |
-| `create` deja el logger `ACTIVE` | unit | RF-001 | Green | Verificado vía `is_active`. |
-| múltiples instancias independientes | unit | RF-001 | Green | Dos punteros distintos y ambos activos. |
+| `create` rechaza `out_logger == NULL` | unit | RF-001 | Red | Espera `LOG_STATUS_INVALID_ARGUMENT`; no debe desreferenciar. |
+| `create` inicializa nivel `INFO` | unit | RF-001 | Red | Verifica vía `get_level`. |
+| `create` inicializa nombre `NULL` | unit | RF-001 | Red | Verifica vía `get_name`. |
+| `create` inicializa cero sinks | unit | RF-001 | Red | Verifica vía `get_sink_count`. |
+| `create` deja el logger `ACTIVE` | unit | RF-001 | Red | Verifica vía `is_active`. |
+| múltiples instancias independientes | unit | RF-001 | Red | Dos punteros distintos y ambos activos. |
 | fallo de creación no publica instancia parcial | unit | RF-001 | Pendiente | Requiere definir mecanismo de inyección interna para forzar fallo (allocator/mutex, §10.4). |
 
 ## Consideraciones futuras
