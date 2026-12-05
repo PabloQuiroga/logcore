@@ -36,6 +36,11 @@ LOGCORE_API LogStatus logcore_logger_create(Logger **out_logger);
 
 LOGCORE_API LogStatus logcore_logger_destroy(Logger **logger);
 
+LOGCORE_API LogStatus logcore_logger_set_level(
+    Logger *logger,
+    LogLevel level
+);
+
 LOGCORE_API LogStatus logcore_logger_get_level(
     const Logger *logger,
     LogLevel *out_level

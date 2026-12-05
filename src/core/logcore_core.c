@@ -145,6 +145,25 @@ LogStatus logcore_logger_destroy(Logger **logger) {
     return LOG_STATUS_OK;
 }
 
+static bool logcore_internal_level_is_valid(LogLevel level) {
+    return level >= LOG_LEVEL_TRACE && level <= LOG_LEVEL_FATAL;
+}
+
+LogStatus logcore_logger_set_level(Logger *logger, LogLevel level) {
+    if (logger == NULL || !logcore_internal_level_is_valid(level)) {
+        return LOG_STATUS_INVALID_ARGUMENT;
+    }
+
+    LogStatus status = logcore_internal_lock(logger);
+    if (status != LOG_STATUS_OK) {
+        return status;
+    }
+
+    logger->level = level;
+
+    return logcore_internal_unlock(logger);
+}
+
 LogStatus logcore_logger_get_level(const Logger *logger, LogLevel *out_level) {
     if (logger == NULL || out_level == NULL) {
         return LOG_STATUS_INVALID_ARGUMENT;
