@@ -48,7 +48,7 @@ Referencian los contratos normativos de la especificación; no los reemplazan.
 | Caso | Tipo | Requisito | Estado | Notas |
 |---|---|---|---|---|
 | `create` rechaza `out_logger == NULL` | unit | RF-001 | Green | Espera `LOG_STATUS_INVALID_ARGUMENT`. |
-| `create` no expone puntero basura en éxito | unit | RF-001 | Green | Prefija `*out_logger` con valor centinela y verifica publicación válida/limpia en éxito; CA-8 cubierto en éxito y en rutas de fallo inyectadas (OOM/mutex init). |
+| `create` no expone puntero basura en éxito | unit | RF-001 | Green | Prefija `*out_logger` con valor centinela y verifica publicación válida/limpia en éxito; CA-8 queda cubierto parcialmente por ausencia de inyección de fallos. |
 | `create` inicializa nivel `INFO` | unit | RF-001 | Green | Verificado vía `logcore_logger_get_level`. |
 | `create` inicializa nombre `NULL` | unit | RF-001 | Green | Verificado vía `logcore_logger_get_name`. |
 | `create` inicializa cero sinks | unit | RF-001 | Green | Verificado vía `logcore_logger_get_sink_count`. |
@@ -56,11 +56,11 @@ Referencian los contratos normativos de la especificación; no los reemplazan.
 | `create` produce instancias independientes | unit | RF-001 | Green | Dos punteros distintos y ambos activos. |
 | fallo OOM en creación no publica instancia parcial | unit | RF-001 | Green | Inyección de allocator; verifica `OUT_OF_MEMORY`, `out_logger == NULL` y sin frees. |
 | fallo de `mutex_init` libera recursos y no publica instancia | unit | RF-001 | Green | Inyección de mutex/allocator; verifica `PLATFORM_FAILURE`, `out_logger == NULL` y balance alloc/free. |
-| fallo de creación por inconsistencia interna (`INTERNAL_ERROR`) | unit | RF-001 | Pendiente condicional | No hay ruta interna actual que produzca esta condición en `create`; no se cubre con inconsistencia artificial. Se verificará si aparece una ruta real en la implementación. |
+| fallo de creación por inconsistencia interna (`INTERNAL_ERROR`) | unit | RF-001 | Pendiente | No hay ruta interna actual que produzca esta condición en `create`; se cubrirá si aparece en la implementación. |
 
 ## Consideraciones futuras
 
-- **Inyección de fallos:** extender la infraestructura interna de inyección (§10.4, allocator/mutex init) para otros escenarios/dependencias cuando se necesiten; mantenerla privada y no exportada.
+- **Inyección de fallos:** definir una interfaz interna para sustituir allocator/mutex y probar CA-6/CA-10 sin exponerla en la API pública.
 - **Exportación:** consolidar una única estrategia de macros de exportación compatible con estática, compartida, Windows, Linux y macOS.
 - **Lifecycle:** `ACTIVE`/admission gate son base para RF-005 y RF-015; la implementación mínima de este incremento deberá poder extenderse sin reescribirse.
 - **Consultas y destroy:** las versiones mínimas deben respetar los contratos de §5.3.2 y §5.3.1 en lo que aplique, aunque sus requisitos no se consideren completados todavía.
