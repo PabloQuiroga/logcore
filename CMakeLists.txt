@@ -15,14 +15,16 @@ option(LOGCORE_BUILD_TESTS "Build LogCore tests" OFF)
 add_library(logcore
   src/core/logcore_core.c
   src/platform/logcore_platform.c
-  src/internal/logcore_test_hooks.c
 )
 add_library(LogCore::LogCore ALIAS logcore)
 
-# Internal test-only support: exposes src/ headers for hook configuration.
-# Hook implementations live in logcore; tests must also link LogCore::LogCore.
-add_library(logcore_test_support INTERFACE)
-target_include_directories(logcore_test_support INTERFACE ${CMAKE_CURRENT_SOURCE_DIR}/src)
+add_library(logcore_test_support STATIC src/internal/logcore_test_hooks.c)
+target_include_directories(logcore_test_support PRIVATE ${CMAKE_CURRENT_SOURCE_DIR}/src)
+set_target_properties(logcore_test_support PROPERTIES
+  C_STANDARD 17
+  C_STANDARD_REQUIRED ON
+  C_EXTENSIONS OFF
+)
 
 set_target_properties(logcore PROPERTIES
   C_STANDARD 17
