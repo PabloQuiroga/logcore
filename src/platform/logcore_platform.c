@@ -99,7 +99,7 @@ LogStatus logcore_platform_mutex_destroy(logcore_platform_mutex_t *mutex) {
 #endif
 }
 
-void logcore_atomic_int_init(logcore_atomic_int_t *obj, int value) {
+LOGCORE_TEST_API void logcore_atomic_int_init(logcore_atomic_int_t *obj, int value) {
 #if defined(_MSC_VER)
     obj->value = (long)value;
 #else
@@ -107,7 +107,7 @@ void logcore_atomic_int_init(logcore_atomic_int_t *obj, int value) {
 #endif
 }
 
-int logcore_atomic_int_load(const logcore_atomic_int_t *obj) {
+LOGCORE_TEST_API int logcore_atomic_int_load(const logcore_atomic_int_t *obj) {
 #if defined(_MSC_VER)
     return (int)_InterlockedCompareExchange((volatile long *)&obj->value, 0, 0);
 #else
@@ -115,7 +115,7 @@ int logcore_atomic_int_load(const logcore_atomic_int_t *obj) {
 #endif
 }
 
-void logcore_atomic_int_store(logcore_atomic_int_t *obj, int value) {
+LOGCORE_TEST_API void logcore_atomic_int_store(logcore_atomic_int_t *obj, int value) {
 #if defined(_MSC_VER)
     _InterlockedExchange(&obj->value, (long)value);
 #else
@@ -123,7 +123,7 @@ void logcore_atomic_int_store(logcore_atomic_int_t *obj, int value) {
 #endif
 }
 
-void logcore_atomic_bool_init(logcore_atomic_bool_t *obj, bool value) {
+LOGCORE_TEST_API void logcore_atomic_bool_init(logcore_atomic_bool_t *obj, bool value) {
 #if defined(_MSC_VER)
     obj->value = value ? 1 : 0;
 #else
@@ -131,7 +131,7 @@ void logcore_atomic_bool_init(logcore_atomic_bool_t *obj, bool value) {
 #endif
 }
 
-bool logcore_atomic_bool_load(const logcore_atomic_bool_t *obj) {
+LOGCORE_TEST_API bool logcore_atomic_bool_load(const logcore_atomic_bool_t *obj) {
 #if defined(_MSC_VER)
     return _InterlockedCompareExchange8((volatile char *)&obj->value, 0, 0) != 0;
 #else
@@ -139,7 +139,7 @@ bool logcore_atomic_bool_load(const logcore_atomic_bool_t *obj) {
 #endif
 }
 
-void logcore_atomic_bool_store(logcore_atomic_bool_t *obj, bool value) {
+LOGCORE_TEST_API void logcore_atomic_bool_store(logcore_atomic_bool_t *obj, bool value) {
 #if defined(_MSC_VER)
     _InterlockedExchange8(&obj->value, value ? 1 : 0);
 #else
@@ -147,7 +147,7 @@ void logcore_atomic_bool_store(logcore_atomic_bool_t *obj, bool value) {
 #endif
 }
 
-bool logcore_atomic_bool_compare_exchange(logcore_atomic_bool_t *obj, bool expected, bool desired) {
+LOGCORE_TEST_API bool logcore_atomic_bool_compare_exchange(logcore_atomic_bool_t *obj, bool expected, bool desired) {
 #if defined(_MSC_VER)
     const char expected_raw = expected ? 1 : 0;
     const char desired_raw = desired ? 1 : 0;
