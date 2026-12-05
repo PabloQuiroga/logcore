@@ -7,11 +7,18 @@
 
 static LogStatus logcore_internal_acquire_gate(Logger *logger) {
     for (;;) {
-        if (logcore_atomic_bool_compare_exchange(&logger->admission_gate, false, true)) {
+        bool expected = false;
+        if (atomic_compare_exchange_weak_explicit(
+                &logger->admission_gate,
+                &expected,
+                true,
+                memory_order_acq_rel,
+                memory_order_acquire
+            )) {
             return LOG_STATUS_OK;
         }
 
-        const int state = logcore_atomic_int_load(&logger->lifecycle_state);
+        const int state = atomic_load_explicit(&logger->lifecycle_state, memory_order_acquire);
         if (state != LOGCORE_LIFECYCLE_ACTIVE) {
             return LOG_STATUS_NOT_APPLICABLE;
         }
@@ -19,7 +26,7 @@ static LogStatus logcore_internal_acquire_gate(Logger *logger) {
 }
 
 static void logcore_internal_release_gate(Logger *logger) {
-    logcore_atomic_bool_store(&logger->admission_gate, false);
+    atomic_store_explicit(&logger->admission_gate, false, memory_order_release);
 }
 
 LogStatus logcore_internal_lock(Logger *logger) {
@@ -33,7 +40,7 @@ LogStatus logcore_internal_lock(Logger *logger) {
             return status;
         }
 
-        const int state = logcore_atomic_int_load(&logger->lifecycle_state);
+        const int state = atomic_load_explicit(&logger->lifecycle_state, memory_order_acquire);
         if (state != LOGCORE_LIFECYCLE_ACTIVE) {
             logcore_internal_release_gate(logger);
             return LOG_STATUS_NOT_APPLICABLE;
@@ -50,7 +57,7 @@ LogStatus logcore_internal_lock(Logger *logger) {
         }
     }
 
-    const int state = logcore_atomic_int_load(&logger->lifecycle_state);
+    const int state = atomic_load_explicit(&logger->lifecycle_state, memory_order_acquire);
     if (state != LOGCORE_LIFECYCLE_ACTIVE) {
         return logcore_internal_unlock(logger);
     }
@@ -65,13 +72,13 @@ LogStatus logcore_internal_unlock(Logger *logger) {
 
     const LogStatus gate_status = logcore_internal_acquire_gate(logger);
     if (gate_status != LOG_STATUS_OK) {
-        logcore_atomic_int_store(&logger->lifecycle_state, LOGCORE_LIFECYCLE_FAULTED);
+        atomic_store_explicit(&logger->lifecycle_state, LOGCORE_LIFECYCLE_FAULTED, memory_order_release);
         return LOG_STATUS_PLATFORM_FAILURE;
     }
 
     const LogStatus status = logcore_platform_mutex_unlock(&logger->mutex);
     if (status != LOG_STATUS_OK) {
-        logcore_atomic_int_store(&logger->lifecycle_state, LOGCORE_LIFECYCLE_FAULTED);
+        atomic_store_explicit(&logger->lifecycle_state, LOGCORE_LIFECYCLE_FAULTED, memory_order_release);
     }
     logcore_internal_release_gate(logger);
 
@@ -94,8 +101,8 @@ LogStatus logcore_logger_create(Logger **out_logger) {
     logger->name = NULL;
     logger->sink_count = 0;
     logger->mutex_initialized = false;
-    logcore_atomic_int_init(&logger->lifecycle_state, LOGCORE_LIFECYCLE_ACTIVE);
-    logcore_atomic_bool_init(&logger->admission_gate, false);
+    atomic_init(&logger->lifecycle_state, LOGCORE_LIFECYCLE_ACTIVE);
+    atomic_init(&logger->admission_gate, false);
 
     const LogStatus status = logcore_platform_mutex_init(&logger->mutex);
     if (status != LOG_STATUS_OK) {
@@ -122,7 +129,7 @@ LogStatus logcore_logger_destroy(Logger **logger) {
         return LOG_STATUS_PLATFORM_FAILURE;
     }
     if (state == LOGCORE_LIFECYCLE_ACTIVE) {
-        logcore_atomic_int_store(&instance->lifecycle_state, LOGCORE_LIFECYCLE_DESTROYING);
+        atomic_store_explicit(&instance->lifecycle_state, LOGCORE_LIFECYCLE_DESTROYING, memory_order_release);
     } else if (state != LOGCORE_LIFECYCLE_DESTROYING) {
         return LOG_STATUS_INTERNAL_ERROR;
     }
@@ -137,7 +144,7 @@ LogStatus logcore_logger_destroy(Logger **logger) {
     }
     instance->mutex_initialized = false;
 
-    logcore_atomic_int_store(&instance->lifecycle_state, LOGCORE_LIFECYCLE_DESTROYED);
+    atomic_store_explicit(&instance->lifecycle_state, LOGCORE_LIFECYCLE_DESTROYED, memory_order_release);
     logcore_internal_free(instance->name);
     logcore_internal_free(instance);
     *logger = NULL;
@@ -195,7 +202,7 @@ LogStatus logcore_logger_is_active(const Logger *logger, bool *out_is_active) {
         return LOG_STATUS_INVALID_ARGUMENT;
     }
 
-    const int state = logcore_atomic_int_load(&logger->lifecycle_state);
+    const int state = atomic_load_explicit(&logger->lifecycle_state, memory_order_acquire);
     *out_is_active = (state == LOGCORE_LIFECYCLE_ACTIVE);
 
     return LOG_STATUS_OK;

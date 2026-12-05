@@ -4,6 +4,7 @@
 #include "logcore/logger.h"
 #include "platform/logcore_platform.h"
 
+#include <stdatomic.h>
 #include <stdbool.h>
 #include <stddef.h>
 
@@ -18,8 +19,8 @@ struct Logger {
     LogLevel level;
     char *name;
     size_t sink_count;
-    logcore_atomic_int_t lifecycle_state;
-    logcore_atomic_bool_t admission_gate;
+    atomic_int lifecycle_state;
+    atomic_bool admission_gate;
     logcore_platform_mutex_t mutex;
     bool mutex_initialized;
 };
