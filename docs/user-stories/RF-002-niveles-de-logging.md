@@ -4,7 +4,7 @@
 
 - **Requisito:** RF-002
 - **Fuente:** `docs/specification.md` §4 (RF-002), §5.1, §5.3.2, §10.3
-- **Estado:** En análisis
+- **Estado:** En progreso
 - **Rama:** `rf/RF-002-niveles-de-logging`
 - **Diseño:** `docs/design/core-logger.md`
 - **ADR:** `docs/adr/0002-logger-synchronization-model.md`
@@ -20,16 +20,16 @@ para controlar la severidad mínima que procesará sin compartir estado entre lo
 
 Referencian los contratos normativos de la especificación; no los reemplazan.
 
-- [ ] **CA-1:** existen exactamente seis niveles (`TRACE`=0 … `FATAL`=5), con los valores definidos en §4.
-- [ ] **CA-2:** un `Logger` recién creado tiene nivel `LOG_LEVEL_INFO` (ya verificado en RF-001; se mantiene como regresión).
-- [ ] **CA-3:** `logcore_logger_set_level()` actualiza el nivel configurado para niveles dentro del rango `TRACE`..`FATAL`.
-- [ ] **CA-4:** un nivel fuera del rango devuelve `LOG_STATUS_INVALID_ARGUMENT` y conserva el nivel anterior.
-- [ ] **CA-5:** `logger == NULL` devuelve `LOG_STATUS_INVALID_ARGUMENT` en `set_level` y `get_level`.
-- [ ] **CA-6:** `logcore_logger_get_level()` devuelve el nivel configurado actual; `out_level == NULL` devuelve `LOG_STATUS_INVALID_ARGUMENT`.
-- [ ] **CA-7:** ante una validación fallida, los parámetros de salida no se modifican (§5.3.2, regla general).
-- [ ] **CA-8:** la actualización del nivel se sincroniza con las operaciones concurrentes del `Logger` (§5.3.2, §10.3); lecturas y escrituras concurrentes son consistentes.
-- [ ] **CA-9:** el cambio de nivel afecta únicamente a las operaciones que observen la nueva configuración después de la actualización; no altera registros ya en procesamiento.
-- [ ] **CA-10:** `FATAL` representa solo severidad y nunca finaliza ni aborta el proceso.
+- [x] **CA-1:** existen exactamente seis niveles (`TRACE`=0 … `FATAL`=5), con los valores definidos en §4.
+- [x] **CA-2:** un `Logger` recién creado tiene nivel `LOG_LEVEL_INFO` (ya verificado en RF-001; se mantiene como regresión).
+- [x] **CA-3:** `logcore_logger_set_level()` actualiza el nivel configurado para niveles dentro del rango `TRACE`..`FATAL`.
+- [x] **CA-4:** un nivel fuera del rango devuelve `LOG_STATUS_INVALID_ARGUMENT` y conserva el nivel anterior.
+- [x] **CA-5:** `logger == NULL` devuelve `LOG_STATUS_INVALID_ARGUMENT` en `set_level` y `get_level`.
+- [x] **CA-6:** `logcore_logger_get_level()` devuelve el nivel configurado actual; `out_level == NULL` devuelve `LOG_STATUS_INVALID_ARGUMENT`.
+- [x] **CA-7:** ante una validación fallida, los parámetros de salida no se modifican (§5.3.2, regla general).
+- [x] **CA-8:** la actualización del nivel se sincroniza con las operaciones concurrentes del `Logger` (§5.3.2, §10.3); lecturas y escrituras concurrentes son consistentes.
+- [~] **CA-9:** el cambio de nivel afecta únicamente a las operaciones que observen la nueva configuración después de la actualización; no altera registros ya en procesamiento. (garantizado por el modelo de lock/admisión; verificación end-to-end queda para RF-003/logging).
+- [~] **CA-10:** `FATAL` representa solo severidad y nunca finaliza ni aborta el proceso. (valor aceptado por set/get; la no-terminación se verifica con la ruta de logging en RF-003/RF-011).
 
 ## Análisis detallado de cambios incluidos
 
@@ -46,13 +46,13 @@ Referencian los contratos normativos de la especificación; no los reemplazan.
 
 | Caso | Tipo | Requisito | Estado | Notas |
 |---|---|---|---|---|
-| `set_level` acepta los seis niveles válidos (límites `TRACE`/`FATAL` incluidos) | unit | RF-002 | Pendiente | Verificar con `get_level`. |
-| `set_level` rechaza niveles fuera de rango (`-1`, `6`) | unit | RF-002 | Pendiente | Espera `LOG_STATUS_INVALID_ARGUMENT` y conserva el nivel previo. |
-| `set_level`/`get_level` rechazan `logger == NULL` | unit | RF-002 | Pendiente | Espera `LOG_STATUS_INVALID_ARGUMENT`. |
-| `get_level` rechaza `out_level == NULL` | unit | RF-002 | Pendiente | Espera `LOG_STATUS_INVALID_ARGUMENT`. |
-| validación fallida no modifica `out_level` | unit | RF-002 | Pendiente | Centinela en `out_level`. |
-| nivel inicial `INFO` se mantiene tras RF-002 | unit | RF-002 | Pendiente | Regresión de RF-001. |
-| `set`/`get` concurrentes son consistentes | concurrency | RF-002 | Pendiente | Solo niveles válidos; sin condiciones de carrera (sanitizer en CI). |
+| `set_level` acepta los seis niveles válidos (límites `TRACE`/`FATAL` incluidos) | unit | RF-002 | Green | Verificado con `get_level` para los 6 valores. |
+| `set_level` rechaza niveles fuera de rango (`-1`, `6`) | unit | RF-002 | Green | `INVALID_ARGUMENT` y conserva nivel previo (`INFO`). |
+| `set_level`/`get_level` rechazan `logger == NULL` | unit | RF-002 | Green | `INVALID_ARGUMENT` en ambos. |
+| `get_level` rechaza `out_level == NULL` | unit | RF-002 | Green | `INVALID_ARGUMENT`. |
+| validación fallida no modifica `out_level` | unit | RF-002 | Green | Centinela preservada en `get_level` con `logger == NULL`. |
+| nivel inicial `INFO` se mantiene tras RF-002 | unit | RF-002 | Green | Regresión de RF-001. |
+| `set`/`get` concurrentes son consistentes | concurrency | RF-002 | Green | 2 writers + 2 readers, 200 ms; solo niveles válidos y estados OK (sanitizer en CI). |
 
 ## Consideraciones futuras
 
