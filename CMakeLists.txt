@@ -12,10 +12,6 @@ include(CMakePackageConfigHelpers)
 option(BUILD_SHARED_LIBS "Build LogCore as a shared library" OFF)
 option(LOGCORE_BUILD_TESTS "Build LogCore tests" OFF)
 
-# Keep runtime artifacts (DLLs/exes) in one directory so Windows shared builds
-# can locate logcore.dll when running tests.
-set(CMAKE_RUNTIME_OUTPUT_DIRECTORY "${CMAKE_BINARY_DIR}/bin")
-
 add_library(logcore
   src/core/logcore_core.c
   src/platform/logcore_platform.c
