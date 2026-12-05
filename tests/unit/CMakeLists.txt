@@ -35,4 +35,4 @@ target_link_libraries(logcore_unit_logger_level PRIVATE unity LogCore::LogCore l
 target_include_directories(logcore_unit_logger_level PRIVATE ${CMAKE_CURRENT_SOURCE_DIR}/../../src)
 
 add_test(NAME logger_level COMMAND logcore_unit_logger_level)
-set_tests_properties(logger_level PROPERTIES LABELS "unit;RF-002")
+set_tests_properties(logger_level PROPERTIES LABELS "unit;concurrency;RF-002")
