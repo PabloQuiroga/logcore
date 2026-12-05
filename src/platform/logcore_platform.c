@@ -5,6 +5,10 @@
   #include <errno.h>
 #endif
 
+#if defined(_MSC_VER)
+  #include <intrin.h>
+#endif
+
 LogStatus logcore_platform_mutex_init(logcore_platform_mutex_t *mutex) {
     if (mutex == NULL) {
         return LOG_STATUS_INVALID_ARGUMENT;
@@ -92,5 +96,70 @@ LogStatus logcore_platform_mutex_destroy(logcore_platform_mutex_t *mutex) {
         return LOG_STATUS_PLATFORM_FAILURE;
     }
     return LOG_STATUS_OK;
+#endif
+}
+
+void logcore_atomic_int_init(logcore_atomic_int_t *obj, int value) {
+#if defined(_MSC_VER)
+    obj->value = (long)value;
+#else
+    atomic_init(obj, value);
+#endif
+}
+
+int logcore_atomic_int_load(const logcore_atomic_int_t *obj) {
+#if defined(_MSC_VER)
+    return (int)_InterlockedCompareExchange((volatile long *)&obj->value, 0, 0);
+#else
+    return atomic_load_explicit(obj, memory_order_acquire);
+#endif
+}
+
+void logcore_atomic_int_store(logcore_atomic_int_t *obj, int value) {
+#if defined(_MSC_VER)
+    _InterlockedExchange(&obj->value, (long)value);
+#else
+    atomic_store_explicit(obj, value, memory_order_release);
+#endif
+}
+
+void logcore_atomic_bool_init(logcore_atomic_bool_t *obj, bool value) {
+#if defined(_MSC_VER)
+    obj->value = value ? 1 : 0;
+#else
+    atomic_init(obj, value);
+#endif
+}
+
+bool logcore_atomic_bool_load(const logcore_atomic_bool_t *obj) {
+#if defined(_MSC_VER)
+    return _InterlockedCompareExchange8((volatile char *)&obj->value, 0, 0) != 0;
+#else
+    return atomic_load_explicit(obj, memory_order_acquire);
+#endif
+}
+
+void logcore_atomic_bool_store(logcore_atomic_bool_t *obj, bool value) {
+#if defined(_MSC_VER)
+    _InterlockedExchange8(&obj->value, value ? 1 : 0);
+#else
+    atomic_store_explicit(obj, value, memory_order_release);
+#endif
+}
+
+bool logcore_atomic_bool_compare_exchange(logcore_atomic_bool_t *obj, bool expected, bool desired) {
+#if defined(_MSC_VER)
+    const char expected_raw = expected ? 1 : 0;
+    const char desired_raw = desired ? 1 : 0;
+    const char observed = _InterlockedCompareExchange8(&obj->value, desired_raw, expected_raw);
+    return observed == expected_raw;
+#else
+    return atomic_compare_exchange_strong_explicit(
+        obj,
+        &expected,
+        desired,
+        memory_order_acq_rel,
+        memory_order_acquire
+    );
 #endif
 }
