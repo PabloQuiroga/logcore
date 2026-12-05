@@ -29,3 +29,10 @@ target_include_directories(logcore_unit_logger_create PRIVATE ${CMAKE_CURRENT_SO
 
 add_test(NAME logger_create COMMAND logcore_unit_logger_create)
 set_tests_properties(logger_create PROPERTIES LABELS "unit;RF-001")
+
+add_executable(logcore_unit_logger_level test_logger_level.c)
+target_link_libraries(logcore_unit_logger_level PRIVATE unity LogCore::LogCore logcore_test_support)
+target_include_directories(logcore_unit_logger_level PRIVATE ${CMAKE_CURRENT_SOURCE_DIR}/../../src)
+
+add_test(NAME logger_level COMMAND logcore_unit_logger_level)
+set_tests_properties(logger_level PROPERTIES LABELS "unit;RF-002")
