@@ -136,7 +136,7 @@ Estos puntos deben resolverse en el diseño de implementación o en un ADR antes
 
 | Área de diseño | Requisitos | Estado |
 |---|---|---|
-| Creación, nivel y nombre del Logger | RF-001, RF-002, RF-004 | Pendiente |
+| Creación, nivel y nombre del Logger | RF-001, RF-002, RF-004 | Parcial (RF-001/RF-002/RF-004 implementados; validación CI de RF-004 pendiente) |
 | Filtrado | RF-003 | Pendiente |
 | Distribución y orden | RF-005 | Pendiente |
 | Contrato de Sink y CustomSink | RF-008 | Pendiente |

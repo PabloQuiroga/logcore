@@ -4,11 +4,11 @@
 
 - **Requisito:** RF-004
 - **Fuente:** `docs/specification.md` §4 (RF-004), §5.3.2, §6.1, §10.3
-- **Estado:** En análisis
+- **Estado:** Implementada (pendiente de validación CI)
 - **Rama:** `rf/RF-004-nombre-del-logger`
 - **Diseño:** `docs/design/core-logger.md`
 - **ADR:** `docs/adr/0002-logger-synchronization-model.md`
-- **Tests:** `tests/unit/test_logger_name.c` (previsto)
+- **Tests:** `tests/unit/test_logger_name.c` (CTest: `logger_name`, labels `unit;concurrency;RF-004`)
 
 ## Historia de usuario
 
@@ -20,15 +20,15 @@ para identificar el origen de los registros sin acoplarme a la representación i
 
 Referencian los contratos normativos de la especificación; no los reemplazan.
 
-- [ ] **CA-1:** `logcore_logger_set_name(logger, NULL)` elimina el nombre asociado.
-- [ ] **CA-2:** `name` vacío (`""`) devuelve `LOG_STATUS_INVALID_ARGUMENT`.
-- [ ] **CA-3:** `logcore_logger_set_name()` copia internamente el nombre; no conserva el puntero recibido.
-- [ ] **CA-4:** si falla la asignación al copiar, devuelve `LOG_STATUS_OUT_OF_MEMORY` y conserva el nombre anterior; eliminar con `NULL` no requiere asignación.
-- [ ] **CA-5:** `logcore_logger_get_name()` devuelve referencia constante al nombre interno o `NULL` si no hay nombre; `logger/out_name` obligatorios.
-- [ ] **CA-6:** `logcore_logger_copy_name()` copia incluyendo NUL, informa `out_required_size`, devuelve `LOG_STATUS_BUFFER_TOO_SMALL` sin modificar buffer si es insuficiente; sin nombre devuelve `OK`, `out_required_size=0` y no modifica buffer.
-- [ ] **CA-7:** parámetros de salida no se modifican ante validación fallida o falta de acceso a estructuras protegidas (regla general §5.3.2).
-- [ ] **CA-8:** operaciones de nombre se sincronizan internamente con operaciones concurrentes del logger (§5.3.2/§10.3).
-- [ ] **CA-9:** no hay límite artificial de longitud (solo recursos/representación) y no se valida UTF-8.
+- [x] **CA-1:** `logcore_logger_set_name(logger, NULL)` elimina el nombre asociado.
+- [x] **CA-2:** `name` vacío (`""`) devuelve `LOG_STATUS_INVALID_ARGUMENT`.
+- [x] **CA-3:** `logcore_logger_set_name()` copia internamente el nombre; no conserva el puntero recibido.
+- [x] **CA-4:** si falla la asignación al copiar, devuelve `LOG_STATUS_OUT_OF_MEMORY` y conserva el nombre anterior; eliminar con `NULL` no requiere asignación.
+- [x] **CA-5:** `logcore_logger_get_name()` devuelve referencia constante al nombre interno o `NULL` si no hay nombre; `logger/out_name` obligatorios.
+- [x] **CA-6:** `logcore_logger_copy_name()` copia incluyendo NUL, informa `out_required_size`, devuelve `LOG_STATUS_BUFFER_TOO_SMALL` sin modificar buffer si es insuficiente; sin nombre devuelve `OK`, `out_required_size=0` y no modifica buffer.
+- [x] **CA-7:** parámetros de salida no se modifican ante validación fallida o falta de acceso a estructuras protegidas (regla general §5.3.2).
+- [x] **CA-8:** operaciones de nombre se sincronizan internamente con operaciones concurrentes del logger (§5.3.2/§10.3).
+- [x] **CA-9:** no hay límite artificial de longitud (solo recursos/representación) y no se valida UTF-8.
 
 ## Análisis detallado de cambios incluidos
 
@@ -43,17 +43,17 @@ Referencian los contratos normativos de la especificación; no los reemplazan.
 
 | Caso | Tipo | Requisito | Estado | Notas |
 |---|---|---|---|---|
-| `set_name` establece nombre y `get_name` lo expone | unit | RF-004 | Pendiente | Verifica copia usable. |
-| `set_name(NULL)` elimina el nombre | unit | RF-004 | Pendiente | `get_name` devuelve NULL. |
-| `set_name("")` rechaza cadena vacía | unit | RF-004 | Pendiente | `INVALID_ARGUMENT`, nombre anterior intacto. |
-| nombre se copia (modificar buffer original no afecta) | unit | RF-004 | Pendiente | Independencia de puntero. |
-| `get_name` rechaza args NULL y no modifica salida | unit | RF-004 | Pendiente | Regla general §5.3.2. |
-| `copy_name` copia con NUL y required_size | unit | RF-004 | Pendiente | Caso feliz. |
-| `copy_name` sin nombre devuelve OK/size 0 | unit | RF-004 | Pendiente | No modifica buffer. |
-| `copy_name` buffer insuficiente devuelve `BUFFER_TOO_SMALL` | unit | RF-004 | Pendiente | Informa tamaño, no modifica buffer. |
-| `copy_name` valida args (`logger/out_required_size`, buffer NULL con size>0) | unit | RF-004 | Pendiente | Contrato §5.3.2. |
-| OOM en `set_name` conserva nombre anterior | unit | RF-004 | Pendiente | Inyección allocator §10.4. |
-| set/get/copy concurrentes son seguros | concurrency | RF-004 | Pendiente | Sin data races (TSan). |
+| `set_name` establece nombre y `get_name` lo expone | unit | RF-004 | Pasando | Verifica copia usable. |
+| `set_name(NULL)` elimina el nombre | unit | RF-004 | Pasando | `get_name` devuelve NULL. |
+| `set_name("")` rechaza cadena vacía | unit | RF-004 | Pasando | `INVALID_ARGUMENT`, nombre anterior intacto. |
+| nombre se copia (modificar buffer original no afecta) | unit | RF-004 | Pasando | Independencia de puntero. |
+| `get_name` rechaza args NULL y no modifica salida | unit | RF-004 | Pasando | Regla general §5.3.2. |
+| `copy_name` copia con NUL y required_size | unit | RF-004 | Pasando | Caso feliz. |
+| `copy_name` sin nombre devuelve OK/size 0 | unit | RF-004 | Pasando | No modifica buffer. |
+| `copy_name` buffer insuficiente devuelve `BUFFER_TOO_SMALL` | unit | RF-004 | Pasando | Informa tamaño, no modifica buffer. |
+| `copy_name` valida args (`logger/out_required_size`, buffer NULL con size>0) | unit | RF-004 | Pasando | Consulta `buffer==NULL,size==0` reporta tamaño y `BUFFER_TOO_SMALL`. |
+| OOM en `set_name` conserva nombre anterior | unit | RF-004 | Pasando | Inyección allocator §10.4. |
+| set/get/copy concurrentes son seguros | concurrency | RF-004 | Pasando | Sin data races (TSan esperado en CI); `get_name` no se desreferencia durante mutación concurrente. |
 
 ## Consideraciones futuras
 
