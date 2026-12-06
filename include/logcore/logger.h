@@ -87,9 +87,21 @@ LOGCORE_API LogStatus logcore_logger_get_level(
     LogLevel *out_level
 );
 
+LOGCORE_API LogStatus logcore_logger_set_name(
+    Logger *logger,
+    const char *name
+);
+
 LOGCORE_API LogStatus logcore_logger_get_name(
     const Logger *logger,
     const char **out_name
+);
+
+LOGCORE_API LogStatus logcore_logger_copy_name(
+    const Logger *logger,
+    char *buffer,
+    size_t buffer_size,
+    size_t *out_required_size
 );
 
 LOGCORE_API LogStatus logcore_logger_get_sink_count(

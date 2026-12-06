@@ -43,3 +43,10 @@ target_include_directories(logcore_unit_logger_log_filter PRIVATE ${CMAKE_CURREN
 
 add_test(NAME logger_log_filter COMMAND logcore_unit_logger_log_filter)
 set_tests_properties(logger_log_filter PROPERTIES LABELS "unit;RF-003")
+
+add_executable(logcore_unit_logger_name test_logger_name.c)
+target_link_libraries(logcore_unit_logger_name PRIVATE unity LogCore::LogCore logcore_test_support)
+target_include_directories(logcore_unit_logger_name PRIVATE ${CMAKE_CURRENT_SOURCE_DIR}/../../src)
+
+add_test(NAME logger_name COMMAND logcore_unit_logger_name)
+set_tests_properties(logger_name PROPERTIES LABELS "unit;concurrency;RF-004")

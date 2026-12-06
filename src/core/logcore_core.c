@@ -367,6 +367,56 @@ LogStatus logcore_logger_get_level(const Logger *logger, LogLevel *out_level) {
     return logcore_internal_unlock((Logger *)logger);
 }
 
+static char *logcore_internal_strdup(const char *value) {
+    if (value == NULL) {
+        return NULL;
+    }
+    const size_t len = strlen(value);
+    char *copy = (char *)logcore_internal_alloc(len + 1U);
+    if (copy == NULL) {
+        return NULL;
+    }
+    memcpy(copy, value, len + 1U);
+    return copy;
+}
+
+LogStatus logcore_logger_set_name(Logger *logger, const char *name) {
+    if (logger == NULL) {
+        return LOG_STATUS_INVALID_ARGUMENT;
+    }
+    if (name != NULL && name[0] == '\0') {
+        return LOG_STATUS_INVALID_ARGUMENT;
+    }
+
+    char *new_name = NULL;
+    if (name != NULL) {
+        new_name = logcore_internal_strdup(name);
+        if (new_name == NULL) {
+            return LOG_STATUS_OUT_OF_MEMORY;
+        }
+    }
+
+    LogStatus status = logcore_internal_lock(logger);
+    if (status != LOG_STATUS_OK) {
+        logcore_internal_free(new_name);
+        return status;
+    }
+
+    char *old_name = logger->name;
+    logger->name = new_name;
+
+    status = logcore_internal_unlock(logger);
+    if (status != LOG_STATUS_OK) {
+        /* Best-effort rollback to keep logger consistent; avoid leaking either name. */
+        logger->name = old_name;
+        logcore_internal_free(new_name);
+        return status;
+    }
+
+    logcore_internal_free(old_name);
+    return LOG_STATUS_OK;
+}
+
 LogStatus logcore_logger_get_name(const Logger *logger, const char **out_name) {
     if (logger == NULL || out_name == NULL) {
         return LOG_STATUS_INVALID_ARGUMENT;
@@ -378,6 +428,48 @@ LogStatus logcore_logger_get_name(const Logger *logger, const char **out_name) {
     }
 
     *out_name = logger->name;
+
+    return logcore_internal_unlock((Logger *)logger);
+}
+
+LogStatus logcore_logger_copy_name(
+    const Logger *logger,
+    char *buffer,
+    size_t buffer_size,
+    size_t *out_required_size
+) {
+    if (logger == NULL || out_required_size == NULL) {
+        return LOG_STATUS_INVALID_ARGUMENT;
+    }
+    if (buffer == NULL && buffer_size != 0) {
+        return LOG_STATUS_INVALID_ARGUMENT;
+    }
+
+    LogStatus status = logcore_internal_lock((Logger *)logger);
+    if (status != LOG_STATUS_OK) {
+        return status;
+    }
+
+    const char *name = logger->name;
+    const size_t required = (name == NULL) ? 0U : (strlen(name) + 1U);
+
+    if (name == NULL) {
+        *out_required_size = 0;
+        status = logcore_internal_unlock((Logger *)logger);
+        return status;
+    }
+
+    if (buffer == NULL || buffer_size < required) {
+        *out_required_size = required;
+        LogStatus unlock_status = logcore_internal_unlock((Logger *)logger);
+        if (unlock_status != LOG_STATUS_OK) {
+            return unlock_status;
+        }
+        return LOG_STATUS_BUFFER_TOO_SMALL;
+    }
+
+    memcpy(buffer, name, required);
+    *out_required_size = required;
 
     return logcore_internal_unlock((Logger *)logger);
 }
