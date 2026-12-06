@@ -32,6 +32,47 @@ typedef enum {
     LOG_STATUS_NOT_APPLICABLE = 6
 } LogStatus;
 
+typedef enum {
+    LOG_RESULT_NOT_EXECUTED = 0,
+    LOG_RESULT_OK = 1,
+    LOG_RESULT_NO_SINKS = 2,
+    LOG_RESULT_INVALID_FORMAT = 3,
+    LOG_RESULT_MESSAGE_TOO_LARGE = 4,
+    LOG_RESULT_OUT_OF_MEMORY = 5,
+    LOG_RESULT_SINK_FAILURE = 6,
+    LOG_RESULT_PLATFORM_FAILURE = 7,
+    LOG_RESULT_INVALID_STATE = 8,
+    LOG_RESULT_FILTERED = 9,
+    LOG_RESULT_INTERNAL_ERROR = 10
+} LogResult;
+
+typedef enum {
+    LOG_SINK_TYPE_CONSOLE = 0,
+    LOG_SINK_TYPE_FILE = 1,
+    LOG_SINK_TYPE_CUSTOM = 2
+} LogSinkType;
+
+typedef enum {
+    LOG_SINK_ERROR_WRITE = 0,
+    LOG_SINK_ERROR_FLUSH = 1,
+    LOG_SINK_ERROR_INVALID_STATE = 2
+} LogSinkErrorType;
+
+typedef struct {
+    uint64_t sink_id;
+    LogSinkErrorType error_type;
+    int platform_error_code;
+    LogStatus callback_status;
+} LogSinkError;
+
+typedef struct {
+    LogSinkError *sink_errors;
+    size_t sink_errors_capacity;
+    size_t sink_errors_count;
+    size_t sink_errors_total;
+    bool sink_errors_truncated;
+} LogDiagnostic;
+
 LOGCORE_API LogStatus logcore_logger_create(Logger **out_logger);
 
 LOGCORE_API LogStatus logcore_logger_destroy(Logger **logger);
@@ -59,6 +100,22 @@ LOGCORE_API LogStatus logcore_logger_get_sink_count(
 LOGCORE_API LogStatus logcore_logger_is_active(
     const Logger *logger,
     bool *out_is_active
+);
+
+LOGCORE_API LogStatus logcore_logger_log(
+    Logger *logger,
+    LogLevel level,
+    LogResult *out_result,
+    LogDiagnostic *out_diagnostic,
+    const char *format,
+    ...
+);
+
+LOGCORE_API LogStatus logcore_logger_log_simple(
+    Logger *logger,
+    LogLevel level,
+    const char *format,
+    ...
 );
 
 #ifdef __cplusplus

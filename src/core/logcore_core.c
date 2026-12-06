@@ -2,6 +2,9 @@
 #include "internal/logcore_internal.h"
 #include "internal/logcore_internal_alloc.h"
 
+#include <stdarg.h>
+#include <stdbool.h>
+#include <stddef.h>
 #include <stdlib.h>
 #include <string.h>
 
@@ -149,6 +152,191 @@ static bool logcore_internal_level_is_valid(LogLevel level) {
     return level >= LOG_LEVEL_TRACE && level <= LOG_LEVEL_FATAL;
 }
 
+static bool logcore_internal_diagnostic_is_coherent(const LogDiagnostic *diagnostic) {
+    if (diagnostic == NULL) {
+        return true;
+    }
+    if (diagnostic->sink_errors_capacity == 0) {
+        return diagnostic->sink_errors == NULL;
+    }
+    return diagnostic->sink_errors != NULL;
+}
+
+static void logcore_internal_diagnostic_init(LogDiagnostic *diagnostic) {
+    if (diagnostic == NULL) {
+        return;
+    }
+    diagnostic->sink_errors_count = 0;
+    diagnostic->sink_errors_total = 0;
+    diagnostic->sink_errors_truncated = false;
+}
+
+static bool logcore_internal_is_digit(char c) {
+    return c >= '0' && c <= '9';
+}
+
+static bool logcore_internal_is_flag(char c) {
+    return c == '-' || c == '+' || c == ' ' || c == '#' || c == '0';
+}
+
+static bool logcore_internal_is_length_start(char c) {
+    return c == 'h' || c == 'l' || c == 'j' || c == 'z' || c == 't' || c == 'L';
+}
+
+static bool logcore_internal_is_conversion(char c) {
+    switch (c) {
+        case 'd': case 'i': case 'o': case 'u': case 'x': case 'X':
+        case 'f': case 'F': case 'e': case 'E': case 'g': case 'G':
+        case 'a': case 'A': case 'c': case 's': case 'p': case '%':
+            return true;
+        default:
+            return false;
+    }
+}
+
+/*
+ * Minimal ISO C17 printf syntax validation for RF-003/RF-011.
+ * Rejects %n, positional args ($), malformed/incomplete specs.
+ * Does not evaluate variadic args and does not allocate memory.
+ */
+static bool logcore_internal_format_is_valid(const char *format) {
+    if (format == NULL) {
+        return false;
+    }
+    for (const char *p = format; *p != '\0'; p++) {
+        if (*p != '%') {
+            continue;
+        }
+        p++;
+        if (*p == '\0') {
+            return false;
+        }
+        if (*p == '%') {
+            continue;
+        }
+
+        while (logcore_internal_is_flag(*p)) {
+            p++;
+        }
+
+        if (*p == '*') {
+            return false;
+        }
+        while (logcore_internal_is_digit(*p)) {
+            p++;
+        }
+
+        if (*p == '.') {
+            p++;
+            if (*p == '*') {
+                return false;
+            }
+            while (logcore_internal_is_digit(*p)) {
+                p++;
+            }
+        }
+
+        if (logcore_internal_is_length_start(*p)) {
+            const char l = *p;
+            p++;
+            if ((l == 'h' && *p == 'h') || (l == 'l' && *p == 'l')) {
+                p++;
+            }
+        }
+
+        if (*p == '$') {
+            return false;
+        }
+        if (*p == 'n') {
+            return false;
+        }
+        if (!logcore_internal_is_conversion(*p)) {
+            return false;
+        }
+        /* loop increment moves past conversion */
+    }
+    return true;
+}
+
+static LogStatus logcore_internal_log_v(
+    Logger *logger,
+    LogLevel level,
+    LogResult *out_result,
+    LogDiagnostic *out_diagnostic,
+    const char *format,
+    va_list args
+) {
+    (void)args;
+
+    if (out_result == NULL) {
+        return LOG_STATUS_INVALID_ARGUMENT;
+    }
+    *out_result = LOG_RESULT_NOT_EXECUTED;
+
+    if (!logcore_internal_diagnostic_is_coherent(out_diagnostic)) {
+        return LOG_STATUS_INVALID_ARGUMENT;
+    }
+    logcore_internal_diagnostic_init(out_diagnostic);
+
+    if (logger == NULL || format == NULL || !logcore_internal_level_is_valid(level)) {
+        return LOG_STATUS_INVALID_ARGUMENT;
+    }
+
+    LogStatus status = logcore_internal_lock(logger);
+    if (status != LOG_STATUS_OK) {
+        if (status == LOG_STATUS_NOT_APPLICABLE) {
+            const int state = logcore_atomic_int_load(&logger->lifecycle_state);
+            if (state == LOGCORE_LIFECYCLE_FAULTED) {
+                *out_result = LOG_RESULT_PLATFORM_FAILURE;
+                return LOG_STATUS_PLATFORM_FAILURE;
+            }
+            *out_result = LOG_RESULT_INVALID_STATE;
+            return LOG_STATUS_OK;
+        }
+        *out_result = LOG_RESULT_PLATFORM_FAILURE;
+        return LOG_STATUS_PLATFORM_FAILURE;
+    }
+
+    if (!logcore_internal_format_is_valid(format)) {
+        *out_result = LOG_RESULT_INVALID_FORMAT;
+        LogStatus unlock_status = logcore_internal_unlock(logger);
+        if (unlock_status != LOG_STATUS_OK) {
+            *out_result = LOG_RESULT_PLATFORM_FAILURE;
+            return LOG_STATUS_PLATFORM_FAILURE;
+        }
+        return LOG_STATUS_OK;
+    }
+
+    if (logger->sink_count == 0) {
+        *out_result = LOG_RESULT_NO_SINKS;
+        LogStatus unlock_status = logcore_internal_unlock(logger);
+        if (unlock_status != LOG_STATUS_OK) {
+            *out_result = LOG_RESULT_PLATFORM_FAILURE;
+            return LOG_STATUS_PLATFORM_FAILURE;
+        }
+        return LOG_STATUS_OK;
+    }
+
+    if (level < logger->level) {
+        *out_result = LOG_RESULT_FILTERED;
+        LogStatus unlock_status = logcore_internal_unlock(logger);
+        if (unlock_status != LOG_STATUS_OK) {
+            *out_result = LOG_RESULT_PLATFORM_FAILURE;
+            return LOG_STATUS_PLATFORM_FAILURE;
+        }
+        return LOG_STATUS_OK;
+    }
+
+    /* Sinks not implemented yet; until distribution exists no applicable sink can be evaluated. */
+    *out_result = LOG_RESULT_FILTERED;
+    status = logcore_internal_unlock(logger);
+    if (status != LOG_STATUS_OK) {
+        *out_result = LOG_RESULT_PLATFORM_FAILURE;
+        return LOG_STATUS_PLATFORM_FAILURE;
+    }
+    return LOG_STATUS_OK;
+}
+
 LogStatus logcore_logger_set_level(Logger *logger, LogLevel level) {
     if (logger == NULL || !logcore_internal_level_is_valid(level)) {
         return LOG_STATUS_INVALID_ARGUMENT;
@@ -218,4 +406,33 @@ LogStatus logcore_logger_is_active(const Logger *logger, bool *out_is_active) {
     *out_is_active = (state == LOGCORE_LIFECYCLE_ACTIVE);
 
     return LOG_STATUS_OK;
+}
+
+LogStatus logcore_logger_log(
+    Logger *logger,
+    LogLevel level,
+    LogResult *out_result,
+    LogDiagnostic *out_diagnostic,
+    const char *format,
+    ...
+) {
+    va_list args;
+    va_start(args, format);
+    const LogStatus status = logcore_internal_log_v(logger, level, out_result, out_diagnostic, format, args);
+    va_end(args);
+    return status;
+}
+
+LogStatus logcore_logger_log_simple(
+    Logger *logger,
+    LogLevel level,
+    const char *format,
+    ...
+) {
+    LogResult result = LOG_RESULT_NOT_EXECUTED;
+    va_list args;
+    va_start(args, format);
+    const LogStatus status = logcore_internal_log_v(logger, level, &result, NULL, format, args);
+    va_end(args);
+    return status;
 }
