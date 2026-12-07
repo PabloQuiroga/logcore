@@ -4,7 +4,7 @@
 
 - **Requisito:** RF-005
 - **Fuente:** `docs/specification.md` §4 (RF-005), §5.3.2 (`get_sink/get_sink_count`), §5.3.3, §5.3.4 (distribución), §10.3
-- **Estado:** Implementada (pendiente de validación CI)
+- **Estado:** Implementada (CI verde, pendiente de merge a develop)
 - **Rama:** `rf/RF-005-distribucion`
 - **Diseño:** `docs/design/core-logger.md`, `docs/design/sinks.md`
 - **ADR:** `docs/adr/0001-sink-ownership.md`, `docs/adr/0002-logger-synchronization-model.md`
