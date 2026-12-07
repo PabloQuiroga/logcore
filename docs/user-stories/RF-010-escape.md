@@ -4,7 +4,7 @@
 
 - **Requisito:** RF-010
 - **Fuente:** `docs/specification.md` §4 (RF-010), §4 (RF-009, RF-004), §8
-- **Estado:** Implementada (pendiente de validación CI)
+- **Estado:** Implementada (CI verde, pendiente de merge a develop)
 - **Rama:** `rf/RF-010-escape`
 - **Diseño:** `docs/design/formatting.md`
 - **ADR:** —
