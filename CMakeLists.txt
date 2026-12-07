@@ -18,6 +18,7 @@ set(CMAKE_RUNTIME_OUTPUT_DIRECTORY "${CMAKE_BINARY_DIR}/bin")
 
 add_library(logcore
   src/core/logcore_core.c
+  src/core/logcore_sink.c
   src/platform/logcore_platform.c
   src/internal/logcore_test_hooks.c
 )

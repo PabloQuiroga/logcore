@@ -123,6 +123,22 @@ LOGCORE_TEST_API void logcore_atomic_int_store(logcore_atomic_int_t *obj, int va
 #endif
 }
 
+LOGCORE_TEST_API int logcore_atomic_int_exchange(logcore_atomic_int_t *obj, int value) {
+#if defined(_MSC_VER)
+    return (int)_InterlockedExchange(&obj->value, (long)value);
+#else
+    return atomic_exchange_explicit(obj, value, memory_order_acq_rel);
+#endif
+}
+
+LOGCORE_TEST_API int logcore_atomic_int_fetch_add(logcore_atomic_int_t *obj, int value) {
+#if defined(_MSC_VER)
+    return (int)_InterlockedExchangeAdd(&obj->value, (long)value);
+#else
+    return atomic_fetch_add_explicit(obj, value, memory_order_acq_rel);
+#endif
+}
+
 LOGCORE_TEST_API void logcore_atomic_bool_init(logcore_atomic_bool_t *obj, bool value) {
 #if defined(_MSC_VER)
     obj->value = value ? 1 : 0;

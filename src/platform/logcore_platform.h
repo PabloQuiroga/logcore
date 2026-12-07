@@ -41,6 +41,8 @@ LogStatus logcore_platform_mutex_destroy(logcore_platform_mutex_t *mutex);
 LOGCORE_TEST_API void logcore_atomic_int_init(logcore_atomic_int_t *obj, int value);
 LOGCORE_TEST_API int logcore_atomic_int_load(const logcore_atomic_int_t *obj);
 LOGCORE_TEST_API void logcore_atomic_int_store(logcore_atomic_int_t *obj, int value);
+LOGCORE_TEST_API int logcore_atomic_int_exchange(logcore_atomic_int_t *obj, int value);
+LOGCORE_TEST_API int logcore_atomic_int_fetch_add(logcore_atomic_int_t *obj, int value);
 
 LOGCORE_TEST_API void logcore_atomic_bool_init(logcore_atomic_bool_t *obj, bool value);
 LOGCORE_TEST_API bool logcore_atomic_bool_load(const logcore_atomic_bool_t *obj);
