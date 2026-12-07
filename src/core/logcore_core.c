@@ -1,12 +1,23 @@
 #include "logcore/logcore.h"
 #include "internal/logcore_internal.h"
 #include "internal/logcore_internal_alloc.h"
+#include "internal/logcore_sink_internal.h"
 
 #include <stdarg.h>
 #include <stdbool.h>
 #include <stddef.h>
 #include <stdlib.h>
 #include <string.h>
+
+static LogStatus logcore_internal_state_error(int state) {
+    if (state == LOGCORE_LIFECYCLE_FAULTED) {
+        return LOG_STATUS_PLATFORM_FAILURE;
+    }
+    if (state == LOGCORE_LIFECYCLE_DESTROYING || state == LOGCORE_LIFECYCLE_DESTROYED) {
+        return LOG_STATUS_NOT_APPLICABLE;
+    }
+    return LOG_STATUS_INTERNAL_ERROR;
+}
 
 static LogStatus logcore_internal_acquire_gate(Logger *logger) {
     for (;;) {
@@ -16,7 +27,7 @@ static LogStatus logcore_internal_acquire_gate(Logger *logger) {
 
         const int state = logcore_atomic_int_load(&logger->lifecycle_state);
         if (state != LOGCORE_LIFECYCLE_ACTIVE) {
-            return LOG_STATUS_NOT_APPLICABLE;
+            return logcore_internal_state_error(state);
         }
     }
 }
@@ -39,7 +50,7 @@ LogStatus logcore_internal_lock(Logger *logger) {
         const int state = logcore_atomic_int_load(&logger->lifecycle_state);
         if (state != LOGCORE_LIFECYCLE_ACTIVE) {
             logcore_internal_release_gate(logger);
-            return LOG_STATUS_NOT_APPLICABLE;
+            return logcore_internal_state_error(state);
         }
 
         status = logcore_platform_mutex_trylock(&logger->mutex);
@@ -55,7 +66,11 @@ LogStatus logcore_internal_lock(Logger *logger) {
 
     const int state = logcore_atomic_int_load(&logger->lifecycle_state);
     if (state != LOGCORE_LIFECYCLE_ACTIVE) {
-        return logcore_internal_unlock(logger);
+        LogStatus unlock_status = logcore_internal_unlock(logger);
+        if (unlock_status != LOG_STATUS_OK) {
+            return LOG_STATUS_PLATFORM_FAILURE;
+        }
+        return logcore_internal_state_error(state);
     }
 
     return LOG_STATUS_OK;
@@ -95,7 +110,9 @@ LogStatus logcore_logger_create(Logger **out_logger) {
     memset(logger, 0, sizeof(*logger));
     logger->level = LOG_LEVEL_INFO;
     logger->name = NULL;
+    logger->sinks = NULL;
     logger->sink_count = 0;
+    logger->sink_capacity = 0;
     logger->mutex_initialized = false;
     logcore_atomic_int_init(&logger->lifecycle_state, LOGCORE_LIFECYCLE_ACTIVE);
     logcore_atomic_bool_init(&logger->admission_gate, false);
@@ -134,6 +151,25 @@ LogStatus logcore_logger_destroy(Logger **logger) {
         return LOG_STATUS_INTERNAL_ERROR;
     }
 
+    LogStatus destroy_status = LOG_STATUS_OK;
+
+    /* Destroy sinks in reverse insertion order (LIFO). */
+    while (instance->sink_count > 0) {
+        instance->sink_count--;
+        Sink *sink = instance->sinks[instance->sink_count];
+        instance->sinks[instance->sink_count] = NULL;
+        LogStatus sink_destroy_status = logcore_internal_sink_destroy_owned(&sink);
+        if (sink_destroy_status == LOG_STATUS_INTERNAL_ERROR) {
+            instance->sinks[instance->sink_count] = sink;
+            instance->sink_count++;
+            /* Keep DESTROYING: retry via logcore_logger_destroy() is allowed (spec §5.3.1). */
+            return LOG_STATUS_INTERNAL_ERROR;
+        }
+        if (sink_destroy_status == LOG_STATUS_PLATFORM_FAILURE) {
+            destroy_status = LOG_STATUS_PLATFORM_FAILURE;
+        }
+    }
+
     const LogStatus status = logcore_platform_mutex_destroy(&instance->mutex);
     if (status != LOG_STATUS_OK) {
         return status;
@@ -141,11 +177,14 @@ LogStatus logcore_logger_destroy(Logger **logger) {
     instance->mutex_initialized = false;
 
     logcore_atomic_int_store(&instance->lifecycle_state, LOGCORE_LIFECYCLE_DESTROYED);
+    logcore_internal_free(instance->sinks);
+    instance->sinks = NULL;
+    instance->sink_capacity = 0;
     logcore_internal_free(instance->name);
     logcore_internal_free(instance);
     *logger = NULL;
 
-    return LOG_STATUS_OK;
+    return destroy_status;
 }
 
 static bool logcore_internal_level_is_valid(LogLevel level) {
@@ -496,9 +535,104 @@ LogStatus logcore_logger_get_sink_count(const Logger *logger, size_t *out_count)
         return status;
     }
 
-    *out_count = logger->sink_count;
+    const size_t count = logger->sink_count;
+    status = logcore_internal_unlock((Logger *)logger);
+    if (status != LOG_STATUS_OK) {
+        return status;
+    }
 
-    return logcore_internal_unlock((Logger *)logger);
+    *out_count = count;
+    return LOG_STATUS_OK;
+}
+
+LogStatus logcore_logger_get_sink(
+    const Logger *logger,
+    size_t index,
+    const Sink **out_sink
+) {
+    if (logger == NULL || out_sink == NULL) {
+        return LOG_STATUS_INVALID_ARGUMENT;
+    }
+
+    LogStatus status = logcore_internal_lock((Logger *)logger);
+    if (status != LOG_STATUS_OK) {
+        return status;
+    }
+
+    if (index >= logger->sink_count) {
+        LogStatus unlock_status = logcore_internal_unlock((Logger *)logger);
+        if (unlock_status != LOG_STATUS_OK) {
+            return unlock_status;
+        }
+        return LOG_STATUS_INVALID_ARGUMENT;
+    }
+
+    Sink *sink = logger->sinks[index];
+    status = logcore_internal_unlock((Logger *)logger);
+    if (status != LOG_STATUS_OK) {
+        return status;
+    }
+
+    *out_sink = sink;
+    return LOG_STATUS_OK;
+}
+
+LogStatus logcore_logger_add_sink(Logger *logger, Sink **sink) {
+    if (logger == NULL || sink == NULL || *sink == NULL) {
+        return LOG_STATUS_INVALID_ARGUMENT;
+    }
+
+    Sink *obj = *sink;
+    if (obj->ownership_transferred) {
+        return LOG_STATUS_NOT_APPLICABLE;
+    }
+    if (!logcore_internal_sink_is_active(obj)) {
+        return LOG_STATUS_NOT_APPLICABLE;
+    }
+
+    LogStatus status = logcore_internal_lock(logger);
+    if (status != LOG_STATUS_OK) {
+        return status;
+    }
+
+    if (logger->sink_count == logger->sink_capacity) {
+        size_t new_capacity = (logger->sink_capacity == 0) ? 4U : (logger->sink_capacity * 2U);
+        if (new_capacity < logger->sink_capacity || new_capacity > (SIZE_MAX / sizeof(*logger->sinks))) {
+            LogStatus unlock_status = logcore_internal_unlock(logger);
+            if (unlock_status != LOG_STATUS_OK) {
+                return unlock_status;
+            }
+            return LOG_STATUS_OUT_OF_MEMORY;
+        }
+        Sink **new_sinks = (Sink **)logcore_internal_alloc(new_capacity * sizeof(*new_sinks));
+        if (new_sinks == NULL) {
+            LogStatus unlock_status = logcore_internal_unlock(logger);
+            if (unlock_status != LOG_STATUS_OK) {
+                return unlock_status;
+            }
+            return LOG_STATUS_OUT_OF_MEMORY;
+        }
+        if (logger->sink_count > 0) {
+            memcpy(new_sinks, logger->sinks, logger->sink_count * sizeof(*new_sinks));
+        }
+        logcore_internal_free(logger->sinks);
+        logger->sinks = new_sinks;
+        logger->sink_capacity = new_capacity;
+    }
+
+    logger->sinks[logger->sink_count] = obj;
+    logger->sink_count++;
+    logcore_internal_sink_mark_ownership_transferred(obj);
+
+    status = logcore_internal_unlock(logger);
+    if (status != LOG_STATUS_OK) {
+        /* Ownership transfer completed before unlock failure (per §5.3.3). */
+        *sink = NULL;
+        return status;
+    }
+
+    *sink = NULL;
+    return LOG_STATUS_OK;
 }
 
 LogStatus logcore_logger_is_active(const Logger *logger, bool *out_is_active) {

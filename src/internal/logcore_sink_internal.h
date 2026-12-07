@@ -29,5 +29,9 @@ struct Sink {
 };
 
 LogStatus logcore_internal_sink_init_base(Sink *sink, LogSinkType type);
+bool logcore_internal_sink_is_active(const Sink *sink);
+bool logcore_internal_sink_ownership_transferred(const Sink *sink);
+void logcore_internal_sink_mark_ownership_transferred(Sink *sink);
+LogStatus logcore_internal_sink_destroy_owned(Sink **sink);
 
 #endif /* LOGCORE_SINK_INTERNAL_H */

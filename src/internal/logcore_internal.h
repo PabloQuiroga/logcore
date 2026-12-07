@@ -2,6 +2,7 @@
 #define LOGCORE_INTERNAL_H
 
 #include "logcore/logger.h"
+#include "logcore/sink.h"
 #include "platform/logcore_platform.h"
 
 #include <stdbool.h>
@@ -17,7 +18,9 @@ typedef enum {
 struct Logger {
     LogLevel level;
     char *name;
+    Sink **sinks;
     size_t sink_count;
+    size_t sink_capacity;
     logcore_atomic_int_t lifecycle_state;
     logcore_atomic_bool_t admission_gate;
     logcore_platform_mutex_t mutex;
