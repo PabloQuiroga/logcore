@@ -40,6 +40,54 @@ LogStatus logcore_internal_sink_init_base(Sink *sink, LogSinkType type) {
     return LOG_STATUS_OK;
 }
 
+bool logcore_internal_sink_is_active(const Sink *sink) {
+    if (sink == NULL) {
+        return false;
+    }
+    return logcore_atomic_int_load(&sink->lifecycle_state) == LOGCORE_SINK_LIFECYCLE_ACTIVE;
+}
+
+bool logcore_internal_sink_ownership_transferred(const Sink *sink) {
+    if (sink == NULL) {
+        return false;
+    }
+    return sink->ownership_transferred;
+}
+
+void logcore_internal_sink_mark_ownership_transferred(Sink *sink) {
+    if (sink == NULL) {
+        return;
+    }
+    sink->ownership_transferred = true;
+}
+
+LogStatus logcore_internal_sink_destroy_owned(Sink **sink) {
+    if (sink == NULL) {
+        return LOG_STATUS_INVALID_ARGUMENT;
+    }
+    if (*sink == NULL) {
+        return LOG_STATUS_OK;
+    }
+
+    Sink *obj = *sink;
+    const int state = logcore_atomic_int_load(&obj->lifecycle_state);
+    if (state == LOGCORE_SINK_LIFECYCLE_DESTROYED) {
+        return LOG_STATUS_INVALID_ARGUMENT;
+    }
+    logcore_atomic_int_store(&obj->lifecycle_state, LOGCORE_SINK_LIFECYCLE_DESTROYING);
+
+    if (obj->type == LOG_SINK_TYPE_CUSTOM && obj->destroy != NULL &&
+        obj->ownership_transferred && !obj->destroy_callback_called) {
+        obj->destroy_callback_called = true;
+        obj->destroy(obj->user_data);
+    }
+
+    logcore_atomic_int_store(&obj->lifecycle_state, LOGCORE_SINK_LIFECYCLE_DESTROYED);
+    logcore_internal_free(obj);
+    *sink = NULL;
+    return LOG_STATUS_OK;
+}
+
 static bool logcore_internal_sink_level_is_valid(LogLevel level) {
     return level >= LOG_LEVEL_TRACE && level <= LOG_LEVEL_FATAL;
 }

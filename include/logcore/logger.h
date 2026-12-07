@@ -12,6 +12,7 @@ extern "C" {
 #include <stdint.h>
 
 typedef struct Logger Logger;
+typedef struct Sink Sink;
 
 typedef enum {
     LOG_LEVEL_TRACE = 0,
@@ -107,6 +108,17 @@ LOGCORE_API LogStatus logcore_logger_copy_name(
 LOGCORE_API LogStatus logcore_logger_get_sink_count(
     const Logger *logger,
     size_t *out_count
+);
+
+LOGCORE_API LogStatus logcore_logger_get_sink(
+    const Logger *logger,
+    size_t index,
+    const Sink **out_sink
+);
+
+LOGCORE_API LogStatus logcore_logger_add_sink(
+    Logger *logger,
+    Sink **sink
 );
 
 LOGCORE_API LogStatus logcore_logger_is_active(
