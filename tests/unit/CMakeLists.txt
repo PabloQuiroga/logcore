@@ -50,3 +50,10 @@ target_include_directories(logcore_unit_logger_name PRIVATE ${CMAKE_CURRENT_SOUR
 
 add_test(NAME logger_name COMMAND logcore_unit_logger_name)
 set_tests_properties(logger_name PROPERTIES LABELS "unit;concurrency;RF-004")
+
+add_executable(logcore_unit_custom_sink test_custom_sink.c)
+target_link_libraries(logcore_unit_custom_sink PRIVATE unity LogCore::LogCore logcore_test_support)
+target_include_directories(logcore_unit_custom_sink PRIVATE ${CMAKE_CURRENT_SOURCE_DIR}/../../src)
+
+add_test(NAME custom_sink COMMAND logcore_unit_custom_sink)
+set_tests_properties(custom_sink PROPERTIES LABELS "unit;RF-008")
