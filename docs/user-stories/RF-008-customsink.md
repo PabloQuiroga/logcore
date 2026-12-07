@@ -4,7 +4,7 @@
 
 - **Requisito:** RF-008
 - **Fuente:** `docs/specification.md` §4 (RF-008), §5.4, §5.5, §5.5.1, §6.2, §10.3
-- **Estado:** Implementada (pendiente de validación CI)
+- **Estado:** Implementada (CI verde, pendiente de merge a develop)
 - **Rama:** `rf/RF-008-customsink`
 - **Diseño:** `docs/design/`
 - **ADR:** —
