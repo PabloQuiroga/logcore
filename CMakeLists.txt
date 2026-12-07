@@ -21,6 +21,7 @@ add_library(logcore
   src/core/logcore_sink.c
   src/platform/logcore_platform.c
   src/internal/logcore_test_hooks.c
+  src/internal/logcore_escape.c
 )
 add_library(LogCore::LogCore ALIAS logcore)
 

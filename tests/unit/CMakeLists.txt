@@ -64,3 +64,10 @@ target_include_directories(logcore_unit_logger_sinks PRIVATE ${CMAKE_CURRENT_SOU
 
 add_test(NAME logger_sinks COMMAND logcore_unit_logger_sinks)
 set_tests_properties(logger_sinks PROPERTIES LABELS "unit;RF-005")
+
+add_executable(logcore_unit_escape test_escape.c)
+target_link_libraries(logcore_unit_escape PRIVATE unity LogCore::LogCore)
+target_include_directories(logcore_unit_escape PRIVATE ${CMAKE_CURRENT_SOURCE_DIR}/../../src)
+
+add_test(NAME escape COMMAND logcore_unit_escape)
+set_tests_properties(escape PROPERTIES LABELS "unit;RF-010")
