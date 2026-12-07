@@ -4,7 +4,7 @@
 
 - **Requisito:** RF-004
 - **Fuente:** `docs/specification.md` §4 (RF-004), §5.3.2, §6.1, §10.3
-- **Estado:** Implementada (pendiente de validación CI)
+- **Estado:** Verificada
 - **Rama:** `rf/RF-004-nombre-del-logger`
 - **Diseño:** `docs/design/core-logger.md`
 - **ADR:** `docs/adr/0002-logger-synchronization-model.md`
