@@ -286,19 +286,21 @@ static bool logcore_internal_format_is_valid(const char *format) {
         }
 
         if (*p == '*') {
-            return false;
-        }
-        while (logcore_internal_is_digit(*p)) {
             p++;
+        } else {
+            while (logcore_internal_is_digit(*p)) {
+                p++;
+            }
         }
 
         if (*p == '.') {
             p++;
             if (*p == '*') {
-                return false;
-            }
-            while (logcore_internal_is_digit(*p)) {
                 p++;
+            } else {
+                while (logcore_internal_is_digit(*p)) {
+                    p++;
+                }
             }
         }
 
