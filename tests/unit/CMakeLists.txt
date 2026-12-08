@@ -78,3 +78,10 @@ target_include_directories(logcore_unit_timestamp PRIVATE ${CMAKE_CURRENT_SOURCE
 
 add_test(NAME timestamp COMMAND logcore_unit_timestamp)
 set_tests_properties(timestamp PROPERTIES LABELS "unit;RF-009")
+
+add_executable(logcore_unit_record_format test_record_format.c)
+target_link_libraries(logcore_unit_record_format PRIVATE unity LogCore::LogCore logcore_test_support)
+target_include_directories(logcore_unit_record_format PRIVATE ${CMAKE_CURRENT_SOURCE_DIR}/../../src)
+
+add_test(NAME record_format COMMAND logcore_unit_record_format)
+set_tests_properties(record_format PROPERTIES LABELS "unit;RF-009")
