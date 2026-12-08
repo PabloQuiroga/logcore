@@ -4,11 +4,11 @@
 
 - **Requisito:** RF-011
 - **Fuente:** `docs/specification.md` §4 (RF-011), §5.3.4 (`logcore_logger_log`)
-- **Estado:** En análisis
+- **Estado:** Implementada (contrato base cubierto; cobertura de gramática ampliable)
 - **Rama:** `rf/RF-011-printf-format`
-- **Diseño:** `docs/design/core-logger.md` (pendiente de detalle específico), `docs/design/formatting.md`
-- **ADR:** (sin ADR específico)
-- **Tests:** `tests/unit/test_logger_log_filter.c` (casos existentes de formato inválido) / test dedicado a definir
+- **Diseño:** `docs/design/core-logger.md`, `docs/design/formatting.md`
+- **ADR:** `docs/adr/0003-result-and-diagnostic-model.md`, `docs/adr/0004-format-validation-before-vsnprintf.md`
+- **Tests:** `tests/unit/test_format_printf.c` (CTest: `format_printf`, labels `unit;RF-011`)
 
 ## Historia de usuario
 
@@ -53,10 +53,10 @@ Referencian los contratos normativos de la especificación; no los reemplazan.
 
 | Caso | Tipo | Requisito | Estado | Notas |
 |---|---|---|---|---|
-| Rechaza `%n` | unit | RF-011 | Pendiente | ya existe caso parcial; consolidar. |
-| Rechaza formato posicional | unit | RF-011 | Pendiente | `%2$d` / `$`. |
-| Rechaza especificador incompleto | unit | RF-011 | Pendiente | fin de cadena tras `%`. |
-| Acepta `%%` | unit | RF-011 | Pendiente | no debe rechazarse. |
-| Rechaza modificador de longitud sin conversión | unit | RF-011 | Pendiente | ej. `%hh`/`%l` al final. |
-| Rechaza especificador inválido | unit | RF-011 | Pendiente | combinación sintáctica inválida. |
-| Acepta conversiones ISO C17 válidas básicas | unit | RF-011 | Pendiente | `d,i,u,x,X,o,c,s,p,f,e,g,a` con flags/width/precision/length válidos. |
+| Acepta width `*` (ISO C17) | unit | RF-011 | Pasando | `value=%*d`; RED/Green. |
+| Rechaza formato posicional | unit | RF-011 | Pasando | `%2$d` => `INVALID_FORMAT`. |
+| Rechaza especificador incompleto | unit | RF-011 | Pasando | `"hello %"` => `INVALID_FORMAT`. |
+| Acepta `%%` y length/conversión común | unit | RF-011 | Pasando | `100%% %zu`. |
+| Rechaza `%n` | unit | RF-011 | Pendiente (cubierto por parser/inspección) | consolidar test dedicado. |
+| Rechaza modificador de longitud sin conversión | unit | RF-011 | Pendiente (cubierto por parser/inspección) | ej. `%hh`/`%l` al final. |
+| Acepta matriz amplia ISO C17 | unit | RF-011 | Pendiente | ampliar flags/width/precision/length/conversiones. |
