@@ -4,11 +4,11 @@
 
 - **Requisito:** RF-012
 - **Fuente:** `docs/specification.md` §4 (RF-012), §5.3.4 (`logcore_logger_log`)
-- **Estado:** En análisis
+- **Estado:** Implementada (contrato base cubierto; overflow defensivo en record)
 - **Rama:** `rf/RF-012-message-size`
 - **Diseño:** `docs/design/core-logger.md`, `docs/design/formatting.md`
 - **ADR:** `docs/adr/0003-result-and-diagnostic-model.md`, `docs/adr/0004-format-validation-before-vsnprintf.md`
-- **Tests:** por definir (unit)
+- **Tests:** `tests/unit/test_message_size.c` (CTest: `message_size`, labels `unit;RF-012`)
 
 ## Historia de usuario
 
@@ -48,7 +48,7 @@ Referencian los contratos normativos de la especificación; no los reemplazan.
 
 | Caso | Tipo | Requisito | Estado | Notas |
 |---|---|---|---|---|
-| Usa longitud de `vsnprintf` (sin truncamiento silencioso) | unit | RF-012 | Pendiente | mensaje formateado completo. |
-| Error de formateo (`vsnprintf < 0`) no distribuye registro | unit | RF-012 | Pendiente | camino de error. |
-| Overflow en cálculo/reserva no distribuye registro incompleto | unit | RF-012 | Pendiente | según capacidad de inyección. |
-| NUL no forma parte del registro | unit | RF-012 | Pendiente | consistente con RF-009/record format. |
+| Usa longitud de `vsnprintf` y entrega mensaje completo | unit | RF-012 | Pasando | custom sink captura record completo. |
+| NUL no forma parte del registro entregado al sink | unit | RF-012 | Pasando | record termina en `\n`, sin bytes NUL. |
+| Error de formateo (`vsnprintf < 0`) no distribuye registro | unit | RF-012 | Pendiente | difícil de provocar portablemente. |
+| Overflow extremo en cálculo/reserva | unit | RF-012 | Pendiente | hardening defensivo agregado; sin test portable. |
