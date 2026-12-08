@@ -58,7 +58,10 @@ LOGCORE_TEST_API LogStatus logcore_internal_record_format(
     size_t pos = 0;
     LogStatus st;
 
-    if (timestamp_utc == NULL || message == NULL || out == NULL) {
+    if (timestamp_utc == NULL || message == NULL) {
+        return LOG_STATUS_INVALID_ARGUMENT;
+    }
+    if (out == NULL && out_size != 0) {
         return LOG_STATUS_INVALID_ARGUMENT;
     }
     if (logger_name == NULL && logger_name_len != 0) {
@@ -95,7 +98,7 @@ LOGCORE_TEST_API LogStatus logcore_internal_record_format(
     if (out_required_size != NULL) {
         *out_required_size = total;
     }
-    if (out_size < total) {
+    if (out == NULL || out_size < total) {
         return LOG_STATUS_BUFFER_TOO_SMALL;
     }
 

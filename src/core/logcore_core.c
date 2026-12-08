@@ -1,11 +1,15 @@
 #include "logcore/logcore.h"
 #include "internal/logcore_internal.h"
 #include "internal/logcore_internal_alloc.h"
+#include "internal/logcore_record.h"
 #include "internal/logcore_sink_internal.h"
+#include "internal/logcore_timestamp.h"
 
 #include <stdarg.h>
 #include <stdbool.h>
 #include <stddef.h>
+#include <stdint.h>
+#include <stdio.h>
 #include <stdlib.h>
 #include <string.h>
 
@@ -210,6 +214,29 @@ static void logcore_internal_diagnostic_init(LogDiagnostic *diagnostic) {
     diagnostic->sink_errors_truncated = false;
 }
 
+static void logcore_internal_diagnostic_record_sink_error(
+    LogDiagnostic *diagnostic,
+    uint64_t sink_id,
+    LogSinkErrorType error_type,
+    LogStatus callback_status
+) {
+    if (diagnostic == NULL) {
+        return;
+    }
+    if (diagnostic->sink_errors_count < diagnostic->sink_errors_capacity &&
+        diagnostic->sink_errors != NULL) {
+        LogSinkError *entry = &diagnostic->sink_errors[diagnostic->sink_errors_count];
+        entry->sink_id = sink_id;
+        entry->error_type = error_type;
+        entry->platform_error_code = 0;
+        entry->callback_status = callback_status;
+        diagnostic->sink_errors_count++;
+    } else {
+        diagnostic->sink_errors_truncated = true;
+    }
+    diagnostic->sink_errors_total++;
+}
+
 static bool logcore_internal_is_digit(char c) {
     return c >= '0' && c <= '9';
 }
@@ -305,8 +332,6 @@ static LogStatus logcore_internal_log_v(
     const char *format,
     va_list args
 ) {
-    (void)args;
-
     if (out_result == NULL) {
         return LOG_STATUS_INVALID_ARGUMENT;
     }
@@ -366,8 +391,258 @@ static LogStatus logcore_internal_log_v(
         return LOG_STATUS_OK;
     }
 
-    /* Sinks not implemented yet; until distribution exists no applicable sink can be evaluated. */
-    *out_result = LOG_RESULT_FILTERED;
+    /* Select applicable sinks by sink level (FIFO). */
+    size_t applicable_count = 0;
+    for (size_t i = 0; i < logger->sink_count; i++) {
+        Sink *sink = logger->sinks[i];
+        if (sink == NULL) {
+            continue;
+        }
+        const LogLevel sink_level = (LogLevel)logcore_atomic_int_load(&sink->level);
+        if (level >= sink_level) {
+            applicable_count++;
+        }
+    }
+    if (applicable_count == 0) {
+        *out_result = LOG_RESULT_FILTERED;
+        LogStatus unlock_status = logcore_internal_unlock(logger);
+        if (unlock_status != LOG_STATUS_OK) {
+            *out_result = LOG_RESULT_PLATFORM_FAILURE;
+            return LOG_STATUS_PLATFORM_FAILURE;
+        }
+        return LOG_STATUS_OK;
+    }
+
+    /* Format message with vsnprintf. */
+    va_list args_copy;
+    va_copy(args_copy, args);
+    int formatted_len = vsnprintf(NULL, 0, format, args_copy);
+    va_end(args_copy);
+    if (formatted_len < 0) {
+        *out_result = LOG_RESULT_INTERNAL_ERROR;
+        LogStatus unlock_status = logcore_internal_unlock(logger);
+        if (unlock_status != LOG_STATUS_OK) {
+            *out_result = LOG_RESULT_PLATFORM_FAILURE;
+            return LOG_STATUS_PLATFORM_FAILURE;
+        }
+        return LOG_STATUS_INTERNAL_ERROR;
+    }
+
+    /* formatted_len is non-negative int; check representability for size_t + NUL. */
+    const size_t message_len = (size_t)formatted_len;
+    if ((size_t)formatted_len != message_len) {
+        *out_result = LOG_RESULT_MESSAGE_TOO_LARGE;
+        LogStatus unlock_status = logcore_internal_unlock(logger);
+        if (unlock_status != LOG_STATUS_OK) {
+            *out_result = LOG_RESULT_PLATFORM_FAILURE;
+            return LOG_STATUS_PLATFORM_FAILURE;
+        }
+        return LOG_STATUS_OK;
+    }
+    if (message_len > (SIZE_MAX - 1U)) {
+        *out_result = LOG_RESULT_MESSAGE_TOO_LARGE;
+        LogStatus unlock_status = logcore_internal_unlock(logger);
+        if (unlock_status != LOG_STATUS_OK) {
+            *out_result = LOG_RESULT_PLATFORM_FAILURE;
+            return LOG_STATUS_PLATFORM_FAILURE;
+        }
+        return LOG_STATUS_OK;
+    }
+
+    char *message_buf = (char *)logcore_internal_alloc(message_len + 1U);
+    if (message_buf == NULL) {
+        *out_result = LOG_RESULT_OUT_OF_MEMORY;
+        LogStatus unlock_status = logcore_internal_unlock(logger);
+        if (unlock_status != LOG_STATUS_OK) {
+            *out_result = LOG_RESULT_PLATFORM_FAILURE;
+            return LOG_STATUS_PLATFORM_FAILURE;
+        }
+        return LOG_STATUS_OUT_OF_MEMORY;
+    }
+
+    va_list args_copy2;
+    va_copy(args_copy2, args);
+    const int written = vsnprintf(message_buf, message_len + 1U, format, args_copy2);
+    va_end(args_copy2);
+    if (written < 0 || (size_t)written != message_len) {
+        logcore_internal_free(message_buf);
+        *out_result = LOG_RESULT_INTERNAL_ERROR;
+        LogStatus unlock_status = logcore_internal_unlock(logger);
+        if (unlock_status != LOG_STATUS_OK) {
+            *out_result = LOG_RESULT_PLATFORM_FAILURE;
+            return LOG_STATUS_PLATFORM_FAILURE;
+        }
+        return LOG_STATUS_INTERNAL_ERROR;
+    }
+
+    /* Obtain timestamp once (only when there is at least one applicable sink). */
+    LogCoreUtcTime utc_time;
+    memset(&utc_time, 0, sizeof(utc_time));
+    LogStatus ts_status = logcore_platform_utc_now(&utc_time);
+    if (ts_status != LOG_STATUS_OK) {
+        logcore_internal_free(message_buf);
+        *out_result = LOG_RESULT_PLATFORM_FAILURE;
+        LogStatus unlock_status = logcore_internal_unlock(logger);
+        if (unlock_status != LOG_STATUS_OK) {
+            *out_result = LOG_RESULT_PLATFORM_FAILURE;
+            return LOG_STATUS_PLATFORM_FAILURE;
+        }
+        return LOG_STATUS_PLATFORM_FAILURE;
+    }
+
+    char timestamp_buf[25];
+    ts_status = logcore_internal_timestamp_format_utc(&utc_time, timestamp_buf, sizeof(timestamp_buf));
+    if (ts_status != LOG_STATUS_OK) {
+        logcore_internal_free(message_buf);
+        *out_result = (ts_status == LOG_STATUS_OUT_OF_MEMORY) ? LOG_RESULT_OUT_OF_MEMORY : LOG_RESULT_PLATFORM_FAILURE;
+        LogStatus unlock_status = logcore_internal_unlock(logger);
+        if (unlock_status != LOG_STATUS_OK) {
+            *out_result = LOG_RESULT_PLATFORM_FAILURE;
+            return LOG_STATUS_PLATFORM_FAILURE;
+        }
+        return (ts_status == LOG_STATUS_OUT_OF_MEMORY) ? LOG_STATUS_OUT_OF_MEMORY : LOG_STATUS_PLATFORM_FAILURE;
+    }
+
+    /* Build final record. */
+    const char *logger_name = logger->name;
+    const size_t logger_name_len = (logger_name != NULL) ? strlen(logger_name) : 0U;
+    size_t record_required = 0;
+    LogStatus rec_status = logcore_internal_record_format(
+        timestamp_buf,
+        level,
+        logger_name,
+        logger_name_len,
+        message_buf,
+        message_len,
+        NULL,
+        0,
+        &record_required
+    );
+    if (rec_status != LOG_STATUS_OK && rec_status != LOG_STATUS_BUFFER_TOO_SMALL) {
+        logcore_internal_free(message_buf);
+        *out_result = (rec_status == LOG_STATUS_OUT_OF_MEMORY) ? LOG_RESULT_OUT_OF_MEMORY : LOG_RESULT_INTERNAL_ERROR;
+        LogStatus unlock_status = logcore_internal_unlock(logger);
+        if (unlock_status != LOG_STATUS_OK) {
+            *out_result = LOG_RESULT_PLATFORM_FAILURE;
+            return LOG_STATUS_PLATFORM_FAILURE;
+        }
+        return (rec_status == LOG_STATUS_OUT_OF_MEMORY) ? LOG_STATUS_OUT_OF_MEMORY : LOG_STATUS_INTERNAL_ERROR;
+    }
+    if (record_required == 0 || record_required > (SIZE_MAX)) {
+        logcore_internal_free(message_buf);
+        *out_result = LOG_RESULT_MESSAGE_TOO_LARGE;
+        LogStatus unlock_status = logcore_internal_unlock(logger);
+        if (unlock_status != LOG_STATUS_OK) {
+            *out_result = LOG_RESULT_PLATFORM_FAILURE;
+            return LOG_STATUS_PLATFORM_FAILURE;
+        }
+        return LOG_STATUS_OK;
+    }
+
+    char *record_buf = (char *)logcore_internal_alloc(record_required);
+    if (record_buf == NULL) {
+        logcore_internal_free(message_buf);
+        *out_result = LOG_RESULT_OUT_OF_MEMORY;
+        LogStatus unlock_status = logcore_internal_unlock(logger);
+        if (unlock_status != LOG_STATUS_OK) {
+            *out_result = LOG_RESULT_PLATFORM_FAILURE;
+            return LOG_STATUS_PLATFORM_FAILURE;
+        }
+        return LOG_STATUS_OUT_OF_MEMORY;
+    }
+
+    rec_status = logcore_internal_record_format(
+        timestamp_buf,
+        level,
+        logger_name,
+        logger_name_len,
+        message_buf,
+        message_len,
+        record_buf,
+        record_required,
+        &record_required
+    );
+    logcore_internal_free(message_buf);
+    if (rec_status != LOG_STATUS_OK) {
+        logcore_internal_free(record_buf);
+        *out_result = (rec_status == LOG_STATUS_OUT_OF_MEMORY) ? LOG_RESULT_OUT_OF_MEMORY : LOG_RESULT_INTERNAL_ERROR;
+        LogStatus unlock_status = logcore_internal_unlock(logger);
+        if (unlock_status != LOG_STATUS_OK) {
+            *out_result = LOG_RESULT_PLATFORM_FAILURE;
+            return LOG_STATUS_PLATFORM_FAILURE;
+        }
+        return (rec_status == LOG_STATUS_OUT_OF_MEMORY) ? LOG_STATUS_OUT_OF_MEMORY : LOG_STATUS_INTERNAL_ERROR;
+    }
+
+    /* Distribute to applicable sinks (FIFO). */
+    bool sink_failure = false;
+    bool internal_error = false;
+    for (size_t i = 0; i < logger->sink_count; i++) {
+        Sink *sink = logger->sinks[i];
+        if (sink == NULL) {
+            continue;
+        }
+        const LogLevel sink_level = (LogLevel)logcore_atomic_int_load(&sink->level);
+        if (level < sink_level) {
+            continue;
+        }
+
+        if (!logcore_internal_sink_is_active(sink)) {
+            logcore_internal_diagnostic_record_sink_error(
+                out_diagnostic, sink->id, LOG_SINK_ERROR_INVALID_STATE, LOG_STATUS_NOT_APPLICABLE);
+            internal_error = true;
+            break;
+        }
+
+        if (sink->write == NULL) {
+            logcore_internal_diagnostic_record_sink_error(
+                out_diagnostic, sink->id, LOG_SINK_ERROR_INVALID_STATE, LOG_STATUS_NOT_APPLICABLE);
+            internal_error = true;
+            break;
+        }
+
+        LogStatus write_status = sink->write(sink->user_data, record_buf, record_required - 1U);
+        if (write_status != LOG_STATUS_OK) {
+            logcore_internal_diagnostic_record_sink_error(
+                out_diagnostic, sink->id, LOG_SINK_ERROR_WRITE, write_status);
+            sink_failure = true;
+            continue;
+        }
+
+        if (sink->flush != NULL) {
+            const LogStatus flush_status = sink->flush(sink->user_data);
+            if (flush_status != LOG_STATUS_OK) {
+                logcore_internal_diagnostic_record_sink_error(
+                    out_diagnostic, sink->id, LOG_SINK_ERROR_FLUSH, flush_status);
+                sink_failure = true;
+                continue;
+            }
+        }
+    }
+
+    logcore_internal_free(record_buf);
+
+    if (internal_error) {
+        *out_result = LOG_RESULT_INTERNAL_ERROR;
+        LogStatus unlock_status = logcore_internal_unlock(logger);
+        if (unlock_status != LOG_STATUS_OK) {
+            *out_result = LOG_RESULT_PLATFORM_FAILURE;
+            return LOG_STATUS_PLATFORM_FAILURE;
+        }
+        return LOG_STATUS_INTERNAL_ERROR;
+    }
+
+    if (sink_failure) {
+        *out_result = LOG_RESULT_SINK_FAILURE;
+        status = logcore_internal_unlock(logger);
+        if (status != LOG_STATUS_OK) {
+            *out_result = LOG_RESULT_PLATFORM_FAILURE;
+            return LOG_STATUS_PLATFORM_FAILURE;
+        }
+        return LOG_STATUS_OK;
+    }
+
+    *out_result = LOG_RESULT_OK;
     status = logcore_internal_unlock(logger);
     if (status != LOG_STATUS_OK) {
         *out_result = LOG_RESULT_PLATFORM_FAILURE;
