@@ -18,7 +18,7 @@ static LogCoreTestAllocator g_allocator = {
     NULL
 };
 
-static LogCoreTestPlatformHooks g_platform_hooks = { NULL, NULL };
+static LogCoreTestPlatformHooks g_platform_hooks = { NULL, NULL, NULL };
 
 LOGCORE_TEST_API int logcore_test_set_allocator(const LogCoreTestAllocator *allocator) {
     if (allocator == NULL || allocator->alloc == NULL || allocator->dealloc == NULL) {
@@ -45,6 +45,7 @@ LOGCORE_TEST_API int logcore_test_set_platform_hooks(const LogCoreTestPlatformHo
 LOGCORE_TEST_API void logcore_test_reset_platform_hooks(void) {
     g_platform_hooks.mutex_init = NULL;
     g_platform_hooks.user_data = NULL;
+    g_platform_hooks.utc_now = NULL;
 }
 
 LOGCORE_TEST_API void logcore_test_reset_all(void) {
@@ -65,4 +66,11 @@ LOGCORE_TEST_API int logcore_internal_mutex_init_should_fail(void) {
         return 0;
     }
     return g_platform_hooks.mutex_init(g_platform_hooks.user_data) == LOGCORE_TEST_MUTEX_INIT_FAIL;
+}
+
+LOGCORE_TEST_API int logcore_internal_platform_utc_now_hook(LogCoreUtcTime *out_time) {
+    if (g_platform_hooks.utc_now == NULL) {
+        return -1;
+    }
+    return (g_platform_hooks.utc_now(out_time, g_platform_hooks.user_data) == LOGCORE_TEST_TIME_OK) ? 1 : 0;
 }

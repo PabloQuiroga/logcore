@@ -5,6 +5,17 @@
 #include "internal/logcore_test_api.h"
 
 #include <stdbool.h>
+#include <stdint.h>
+
+typedef struct {
+    int year;
+    int month;
+    int day;
+    int hour;
+    int minute;
+    int second;
+    int millisecond;
+} LogCoreUtcTime;
 
 #if defined(_WIN32)
   #ifndef WIN32_LEAN_AND_MEAN
@@ -37,6 +48,8 @@ LogStatus logcore_platform_mutex_trylock(logcore_platform_mutex_t *mutex);
 LogStatus logcore_platform_mutex_lock(logcore_platform_mutex_t *mutex);
 LogStatus logcore_platform_mutex_unlock(logcore_platform_mutex_t *mutex);
 LogStatus logcore_platform_mutex_destroy(logcore_platform_mutex_t *mutex);
+
+LOGCORE_TEST_API LogStatus logcore_platform_utc_now(LogCoreUtcTime *out_time);
 
 LOGCORE_TEST_API void logcore_atomic_int_init(logcore_atomic_int_t *obj, int value);
 LOGCORE_TEST_API int logcore_atomic_int_load(const logcore_atomic_int_t *obj);
