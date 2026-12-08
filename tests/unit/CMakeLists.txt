@@ -71,3 +71,10 @@ target_include_directories(logcore_unit_escape PRIVATE ${CMAKE_CURRENT_SOURCE_DI
 
 add_test(NAME escape COMMAND logcore_unit_escape)
 set_tests_properties(escape PROPERTIES LABELS "unit;RF-010")
+
+add_executable(logcore_unit_timestamp test_timestamp.c)
+target_link_libraries(logcore_unit_timestamp PRIVATE unity LogCore::LogCore logcore_test_support)
+target_include_directories(logcore_unit_timestamp PRIVATE ${CMAKE_CURRENT_SOURCE_DIR}/../../src)
+
+add_test(NAME timestamp COMMAND logcore_unit_timestamp)
+set_tests_properties(timestamp PROPERTIES LABELS "unit;RF-009")
