@@ -4,11 +4,11 @@
 
 - **Requisito:** RF-006, RF-005, RF-008, RF-009 (integración parcial)
 - **Fuente:** `docs/specification.md` §5.6, §5.5, §9.2; `docs/design/sinks.md` §4
-- **Estado:** En análisis
+- **Estado:** Implementada (CI local verde, pendiente de push/CI GitHub y merge)
 - **Rama:** `rf/RF-006-console-sink`
 - **Diseño:** `docs/design/sinks.md`
 - **ADR:** —
-- **Tests:** `tests/unit/test_console_sink.c` (previsto)
+- **Tests:** `tests/unit/test_console_sink.c` (CTest: `console_sink`, labels `unit;RF-006`)
 
 ## Historia de usuario
 
@@ -20,7 +20,7 @@ para que la salida del logger sea determinista y compatible con la consola.
 
 Referencian los contratos normativos de la especificación; no los reemplazan.
 
-- [ ] **CA-1:** `logcore_console_sink_create()` exige `out_sink` no nulo; ante `NULL` devuelve `LOG_STATUS_INVALID_ARGUMENT`.
+- [x] **CA-1:** `logcore_console_sink_create()` exige `out_sink` no nulo; ante `NULL` devuelve `LOG_STATUS_INVALID_ARGUMENT`.
 - [ ] **CA-2:** ante fallo de asignación de memoria devuelve `LOG_STATUS_OUT_OF_MEMORY` y deja `*out_sink` en `NULL`.
 - [ ] **CA-3:** el `ConsoleSink` se publica solo cuando está completamente inicializado.
 - [ ] **CA-4:** TRACE, DEBUG e INFO se escriben en `stdout`; WARN, ERROR y FATAL en `stderr`.
@@ -40,12 +40,19 @@ Referencian los contratos normativos de la especificación; no los reemplazan.
 - Este PR cubre el contrato de creación y escritura básico del `ConsoleSink` con integración al pipeline existente de distribución (`RF-005`, `RF-008`, `RF-009`).
 - Los sinks reales de consola/archivo se integran mediante el dispatch existente; los detalles de cierre de `stdout`/`stderr` quedan fuera de alcance.
 
+## Pendiente / fuera de alcance
+
+- CA-2 (OOM de creación) sin cobertura de test.
+- CA-3 (publicación tardía) sin cobertura de test.
+- CA-4/CA-5/CA-6/CA-7/CA-8: escritura a `stdout`/`stderr` por nivel, `fflush`, fallos y sincronización compartida sin cobertura de test.
+- Destrucción vía ownership transferido al `Logger` (`RF-005`).
+
 ## Cobertura de test
 
 | Caso | Tipo | Requisito | Estado | Notas |
 |---|---|---|---|---|
-| Creación inicializa estado público | unit | RF-006 | Pendiente | type/id/active/level. |
-| Creación rechaza `out_sink` nulo | unit | RF-006 | Pendiente | `INVALID_ARGUMENT`. |
+| Creación inicializa estado público | unit | RF-006 | Pasando | type/id/active/level. |
+| Creación rechaza `out_sink` nulo | unit | RF-006 | Pasando | `INVALID_ARGUMENT`. |
 | Creación ante OOM | unit | RF-006 | Pendiente | `OUT_OF_MEMORY`, `*out_sink = NULL`. |
 | Escritura stdout/stderr por nivel | unit | RF-006, RF-009 | Pendiente | vía sink/dispatch. |
 | Escritura falla / flush falla | unit | RF-006, RF-013 | Pendiente | sin flush/retry/parcial. |
