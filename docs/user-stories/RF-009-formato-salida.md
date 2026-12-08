@@ -4,11 +4,11 @@
 
 - **Requisito:** RF-009
 - **Fuente:** `docs/specification.md` §4 (RF-009, RF-010), §8 (pasos 15-17)
-- **Estado:** En análisis
+- **Estado:** Implementada (CI local verde, pendiente de push/CI GitHub y merge)
 - **Rama:** `rf/RF-009-record-format`
 - **Diseño:** `docs/design/core-logger.md`, `docs/design/platform.md`
 - **ADR:** ADR-0005
-- **Tests:** `tests/unit/test_record_format.c` (previsto)
+- **Tests:** `tests/unit/test_record_format.c` (CTest: `record_format`, labels `unit;RF-009`)
 
 ## Historia de usuario
 
@@ -20,13 +20,13 @@ para que todos los sinks reciban la misma línea física inequívoca.
 
 Referencian los contratos normativos de la especificación; no los reemplazan.
 
-- [ ] **CA-1:** estructura exacta `TIMESTAMP [LEVEL] [LOGGER_NAME] MESSAGE\n` (nombre opcional).
-- [ ] **CA-2:** cuando no hay nombre de logger, se omite completamente el campo `[LOGGER_NAME]` (sin espacio extra residual indebido).
-- [ ] **CA-3:** timestamp ya formateado UTC ISO 8601 con 3 dígitos de ms; nivel en mayúsculas ASCII.
-- [ ] **CA-4:** se aplica escape RF-010 al nombre y al mensaje (longitud explícita, preserva bytes `0x80-0xFF`).
-- [ ] **CA-5:** el registro termina con un único `\n` y no contiene bytes de control estructurales sin escapar.
-- [ ] **CA-6:** buffer insuficiente reporta error/tamaño requerido sin truncamiento silencioso ni escritura parcial.
-- [ ] **CA-7:** no usa asignación dinámica; es determinista para entradas dadas.
+- [x] **CA-1:** estructura exacta `TIMESTAMP [LEVEL] [LOGGER_NAME] MESSAGE\n` (nombre opcional).
+- [x] **CA-2:** cuando no hay nombre de logger, se omite completamente el campo `[LOGGER_NAME]` (sin espacio extra residual indebido).
+- [x] **CA-3:** timestamp ya formateado UTC ISO 8601 con 3 dígitos de ms; nivel en mayúsculas ASCII.
+- [x] **CA-4:** se aplica escape RF-010 al nombre y al mensaje (longitud explícita, preserva bytes `0x80-0xFF`).
+- [x] **CA-5:** el registro termina con un único `\n` y no contiene bytes de control estructurales sin escapar.
+- [x] **CA-6:** buffer insuficiente reporta error/tamaño requerido sin truncamiento silencioso ni escritura parcial.
+- [x] **CA-7:** no usa asignación dinámica; es determinista para entradas dadas.
 
 ## Análisis detallado de cambios incluidos
 
@@ -44,12 +44,12 @@ Referencian los contratos normativos de la especificación; no los reemplazan.
 
 | Caso | Tipo | Requisito | Estado | Notas |
 |---|---|---|---|---|
-| Formato con nombre | unit | RF-009 | Pendiente | estructura completa. |
-| Formato sin nombre | unit | RF-009 | Pendiente | omite campo nombre. |
-| Escapa nombre y mensaje | unit | RF-009/RF-010 | Pendiente | control chars/NUL/backslash. |
-| Preserva bytes altos | unit | RF-009/RF-010 | Pendiente | 0x80-0xFF. |
-| Buffer insuficiente | unit | RF-009 | Pendiente | sin truncamiento parcial. |
-| Args inválidos | unit | RF-009 | Pendiente | contrato defensivo interno. |
+| Formato con nombre | unit | RF-009 | Pasando | estructura completa. |
+| Formato sin nombre | unit | RF-009 | Pasando | omite campo nombre. |
+| Escapa nombre y mensaje | unit | RF-009/RF-010 | Pasando | control chars/NUL/backslash. |
+| Preserva bytes altos | unit | RF-009/RF-010 | Pasando | 0x80-0xFF. |
+| Buffer insuficiente | unit | RF-009 | Pasando | sin truncamiento parcial. |
+| Args inválidos | unit | RF-009 | Pasando | contrato defensivo interno. |
 
 ## Consideraciones futuras
 
