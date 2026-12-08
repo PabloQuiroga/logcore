@@ -143,6 +143,14 @@ LogStatus logcore_sink_set_level(Sink *sink, LogLevel level) {
     return LOG_STATUS_OK;
 }
 
+LogStatus logcore_console_sink_create(Sink **out_sink) {
+    if (out_sink == NULL) {
+        return LOG_STATUS_INVALID_ARGUMENT;
+    }
+    *out_sink = NULL;
+    return LOG_STATUS_INTERNAL_ERROR;
+}
+
 LogStatus logcore_custom_sink_create(
     LogSinkWriteFn write,
     LogSinkFlushFn flush,

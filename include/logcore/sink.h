@@ -39,6 +39,10 @@ LOGCORE_API LogStatus logcore_sink_get_level(
     LogLevel *out_level
 );
 
+LOGCORE_API LogStatus logcore_console_sink_create(
+    Sink **out_sink
+);
+
 LOGCORE_API LogStatus logcore_console_sink_destroy(Sink **sink);
 LOGCORE_API LogStatus logcore_file_sink_destroy(Sink **sink);
 LOGCORE_API LogStatus logcore_custom_sink_destroy(Sink **sink);
