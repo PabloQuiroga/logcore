@@ -99,3 +99,10 @@ target_include_directories(logcore_unit_console_sink PRIVATE ${CMAKE_CURRENT_SOU
 
 add_test(NAME console_sink COMMAND logcore_unit_console_sink)
 set_tests_properties(console_sink PROPERTIES LABELS "unit;RF-006")
+
+add_executable(logcore_unit_file_sink test_file_sink.c)
+target_link_libraries(logcore_unit_file_sink PRIVATE unity LogCore::LogCore)
+target_include_directories(logcore_unit_file_sink PRIVATE ${CMAKE_CURRENT_SOURCE_DIR}/../../src)
+
+add_test(NAME file_sink COMMAND logcore_unit_file_sink)
+set_tests_properties(file_sink PROPERTIES LABELS "unit;RF-007")

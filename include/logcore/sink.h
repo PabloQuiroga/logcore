@@ -44,6 +44,11 @@ LOGCORE_API LogStatus logcore_console_sink_create(
 );
 
 LOGCORE_API LogStatus logcore_console_sink_destroy(Sink **sink);
+LOGCORE_API LogStatus logcore_file_sink_create(
+    const char *path,
+    bool append,
+    Sink **out_sink
+);
 LOGCORE_API LogStatus logcore_file_sink_destroy(Sink **sink);
 LOGCORE_API LogStatus logcore_custom_sink_destroy(Sink **sink);
 

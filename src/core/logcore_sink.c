@@ -380,3 +380,19 @@ LogStatus logcore_file_sink_destroy(Sink **sink) {
     }
     return LOG_STATUS_INTERNAL_ERROR;
 }
+
+LogStatus logcore_file_sink_create(
+    const char *path,
+    bool append,
+    Sink **out_sink
+) {
+    if (out_sink == NULL) {
+        return LOG_STATUS_INVALID_ARGUMENT;
+    }
+    *out_sink = NULL;
+    if (path == NULL || path[0] == '\0') {
+        return LOG_STATUS_INVALID_ARGUMENT;
+    }
+    (void)append;
+    return LOG_STATUS_INTERNAL_ERROR;
+}
