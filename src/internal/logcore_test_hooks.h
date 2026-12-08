@@ -2,6 +2,7 @@
 #define LOGCORE_TEST_HOOKS_H
 
 #include "internal/logcore_test_api.h"
+#include "platform/logcore_platform.h"
 
 #include <stddef.h>
 
@@ -23,9 +24,15 @@ typedef enum {
     LOGCORE_TEST_MUTEX_INIT_FAIL = 1
 } LogCoreTestMutexInitResult;
 
+typedef enum {
+    LOGCORE_TEST_TIME_OK = 0,
+    LOGCORE_TEST_TIME_FAIL = 1
+} LogCoreTestTimeResult;
+
 typedef struct {
     LogCoreTestMutexInitResult (*mutex_init)(void *user_data);
     void *user_data;
+    LogCoreTestTimeResult (*utc_now)(LogCoreUtcTime *out_time, void *user_data);
 } LogCoreTestPlatformHooks;
 
 LOGCORE_TEST_API int logcore_test_set_allocator(const LogCoreTestAllocator *allocator);
