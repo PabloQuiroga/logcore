@@ -3,6 +3,7 @@
 #include "internal/logcore_escape.h"
 
 #include <stddef.h>
+#include <stdint.h>
 #include <string.h>
 
 static const char *logcore_internal_level_name(LogLevel level) {
@@ -91,7 +92,13 @@ LOGCORE_TEST_API LogStatus logcore_internal_record_format(
     /* "TIMESTAMP [LEVEL] " + optional "[NAME] " + "MESSAGE\n" + NUL */
     total = 24U + 2U + level_len + 2U;
     if (logger_name != NULL) {
+        if (escaped_name_len > (SIZE_MAX - total - 3U)) {
+            return LOG_STATUS_INTERNAL_ERROR;
+        }
         total += 1U + escaped_name_len + 2U; /* [name] + space */
+    }
+    if (escaped_msg_len > (SIZE_MAX - total - 2U)) {
+        return LOG_STATUS_INTERNAL_ERROR;
     }
     total += escaped_msg_len + 1U + 1U; /* message + \n + NUL */
 
