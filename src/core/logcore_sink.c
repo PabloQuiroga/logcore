@@ -281,6 +281,24 @@ static void logcore_internal_reserved_paths_release(const char *normalized) {
     (void)unlock_status;
 }
 
+static bool logcore_internal_path_is_sep(char c) {
+    return c == '/' || c == '\\';
+}
+
+static bool logcore_internal_path_is_absolute(const char *path) {
+    if (path == NULL || path[0] == '\0') {
+        return false;
+    }
+    if (logcore_internal_path_is_sep(path[0])) {
+        return true;
+    }
+    if (((path[0] >= 'A' && path[0] <= 'Z') || (path[0] >= 'a' && path[0] <= 'z')) &&
+        path[1] == ':' && (path[2] == '\0' || logcore_internal_path_is_sep(path[2]))) {
+        return true;
+    }
+    return false;
+}
+
 static char *logcore_internal_normalize_path(const char *path) {
     char cwd[4096];
 #if defined(_WIN32)
@@ -294,7 +312,7 @@ static char *logcore_internal_normalize_path(const char *path) {
 #endif
 
     char *full = NULL;
-    if (path[0] == '/') {
+    if (logcore_internal_path_is_absolute(path)) {
         const size_t len = strlen(path) + 1U;
         full = (char *)logcore_internal_alloc(len);
         if (full != NULL) {
@@ -311,20 +329,42 @@ static char *logcore_internal_normalize_path(const char *path) {
         return NULL;
     }
 
+    const char *cursor = full;
+    char prefix[4] = {0, 0, 0, 0};
+    size_t prefix_len = 0U;
+    bool has_root = false;
+    if (((cursor[0] >= 'A' && cursor[0] <= 'Z') || (cursor[0] >= 'a' && cursor[0] <= 'z')) &&
+        cursor[1] == ':') {
+        prefix[0] = cursor[0];
+        prefix[1] = ':';
+        prefix_len = 2U;
+        cursor += 2;
+        if (logcore_internal_path_is_sep(*cursor)) {
+            has_root = true;
+            while (logcore_internal_path_is_sep(*cursor)) {
+                cursor++;
+            }
+        }
+    } else if (logcore_internal_path_is_sep(cursor[0])) {
+        has_root = true;
+        while (logcore_internal_path_is_sep(*cursor)) {
+            cursor++;
+        }
+    }
+
     LogCorePathSegment *segments = NULL;
     size_t segment_count = 0;
     size_t segment_capacity = 0;
     bool tokens_ok = true;
-    const char *cursor = full;
     while (tokens_ok && *cursor != '\0') {
-        while (*cursor == '/') {
+        while (logcore_internal_path_is_sep(*cursor)) {
             cursor++;
         }
         if (*cursor == '\0') {
             break;
         }
         const char *start = cursor;
-        while (*cursor != '\0' && *cursor != '/') {
+        while (*cursor != '\0' && !logcore_internal_path_is_sep(*cursor)) {
             cursor++;
         }
         if (segment_count == segment_capacity) {
@@ -391,34 +431,33 @@ static char *logcore_internal_normalize_path(const char *path) {
 
     char *normalized = NULL;
     if (resolved) {
-        if (stack_count == 0U) {
-            normalized = (char *)logcore_internal_alloc(2U);
-            if (normalized != NULL) {
-                normalized[0] = '/';
-                normalized[1] = '\0';
+        size_t total = prefix_len + 1U;
+        if (has_root || prefix_len == 0U) {
+            total += 1U;
+        }
+        for (size_t i = 0; i < stack_count; i++) {
+            total += strlen(stack[i]) + 1U;
+        }
+        normalized = (char *)logcore_internal_alloc(total);
+        if (normalized != NULL) {
+            size_t pos = 0U;
+            if (prefix_len > 0U) {
+                memcpy(normalized + pos, prefix, prefix_len);
+                pos += prefix_len;
             }
-        } else {
-            size_t total = 2U;
+            if (has_root || prefix_len == 0U) {
+                normalized[pos++] = '/';
+            }
             for (size_t i = 0; i < stack_count; i++) {
-                total += strlen(stack[i]) + 1U;
-            }
-            normalized = (char *)logcore_internal_alloc(total);
-            if (normalized != NULL) {
-                size_t pos = 0U;
-                if (stack_count > 0U) {
+                const char *seg = stack[i];
+                const size_t seg_len = strlen(seg);
+                if (i > 0U) {
                     normalized[pos++] = '/';
                 }
-                for (size_t i = 0; i < stack_count; i++) {
-                    const char *seg = stack[i];
-                    const size_t seg_len = strlen(seg);
-                    if (i > 0U) {
-                        normalized[pos++] = '/';
-                    }
-                    memcpy(normalized + pos, seg, seg_len);
-                    pos += seg_len;
-                }
-                normalized[pos] = '\0';
+                memcpy(normalized + pos, seg, seg_len);
+                pos += seg_len;
             }
+            normalized[pos] = '\0';
         }
     }
 
