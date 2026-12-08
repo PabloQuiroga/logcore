@@ -106,3 +106,10 @@ target_include_directories(logcore_unit_file_sink PRIVATE ${CMAKE_CURRENT_SOURCE
 
 add_test(NAME file_sink COMMAND logcore_unit_file_sink)
 set_tests_properties(file_sink PROPERTIES LABELS "unit;RF-007")
+
+add_executable(logcore_unit_format_printf test_format_printf.c)
+target_link_libraries(logcore_unit_format_printf PRIVATE unity LogCore::LogCore logcore_test_support)
+target_include_directories(logcore_unit_format_printf PRIVATE ${CMAKE_CURRENT_SOURCE_DIR}/../../src)
+
+add_test(NAME format_printf COMMAND logcore_unit_format_printf)
+set_tests_properties(format_printf PROPERTIES LABELS "unit;RF-011")
