@@ -113,3 +113,10 @@ target_include_directories(logcore_unit_format_printf PRIVATE ${CMAKE_CURRENT_SO
 
 add_test(NAME format_printf COMMAND logcore_unit_format_printf)
 set_tests_properties(format_printf PROPERTIES LABELS "unit;RF-011")
+
+add_executable(logcore_unit_message_size test_message_size.c)
+target_link_libraries(logcore_unit_message_size PRIVATE unity LogCore::LogCore logcore_test_support)
+target_include_directories(logcore_unit_message_size PRIVATE ${CMAKE_CURRENT_SOURCE_DIR}/../../src)
+
+add_test(NAME message_size COMMAND logcore_unit_message_size)
+set_tests_properties(message_size PROPERTIES LABELS "unit;RF-012")
