@@ -61,8 +61,50 @@ static void test_log_accepts_star_width_format_specifier(void) {
     TEST_ASSERT_NULL(diagnostic.sink_errors);
 }
 
+static void test_log_rejects_positional_format_specifier(void) {
+    LogResult result = LOG_RESULT_NOT_EXECUTED;
+    LogDiagnostic diagnostic = {0};
+
+    TEST_ASSERT_EQUAL_INT(LOG_STATUS_OK, logcore_logger_create(&g_logger));
+
+    TEST_ASSERT_EQUAL_INT(LOG_STATUS_OK,
+                          logcore_logger_log(g_logger, LOG_LEVEL_INFO, &result, &diagnostic, "%2$d", 1));
+    TEST_ASSERT_EQUAL_INT(LOG_RESULT_INVALID_FORMAT, result);
+    TEST_ASSERT_NULL(diagnostic.sink_errors);
+}
+
+static void test_log_rejects_incomplete_format_specifier(void) {
+    LogResult result = LOG_RESULT_NOT_EXECUTED;
+    LogDiagnostic diagnostic = {0};
+
+    TEST_ASSERT_EQUAL_INT(LOG_STATUS_OK, logcore_logger_create(&g_logger));
+
+    TEST_ASSERT_EQUAL_INT(LOG_STATUS_OK,
+                          logcore_logger_log(g_logger, LOG_LEVEL_INFO, &result, &diagnostic, "hello %"));
+    TEST_ASSERT_EQUAL_INT(LOG_RESULT_INVALID_FORMAT, result);
+    TEST_ASSERT_NULL(diagnostic.sink_errors);
+}
+
+static void test_log_accepts_percent_escape_and_common_iso_c17_specifiers(void) {
+    LogResult result = LOG_RESULT_NOT_EXECUTED;
+    LogDiagnostic diagnostic = {0};
+
+    TEST_ASSERT_EQUAL_INT(LOG_STATUS_OK, logcore_logger_create(&g_logger));
+    TEST_ASSERT_EQUAL_INT(LOG_STATUS_OK, logcore_console_sink_create(&g_sink));
+    TEST_ASSERT_EQUAL_INT(LOG_STATUS_OK, logcore_logger_add_sink(g_logger, &g_sink));
+    TEST_ASSERT_EQUAL_INT(LOG_STATUS_OK, logcore_logger_set_level(g_logger, LOG_LEVEL_FATAL));
+
+    TEST_ASSERT_EQUAL_INT(LOG_STATUS_OK,
+                          logcore_logger_log(g_logger, LOG_LEVEL_INFO, &result, &diagnostic, "100%% %zu", (size_t)7));
+    TEST_ASSERT_EQUAL_INT(LOG_RESULT_FILTERED, result);
+    TEST_ASSERT_NULL(diagnostic.sink_errors);
+}
+
 int main(void) {
     UNITY_BEGIN();
     RUN_TEST(test_log_accepts_star_width_format_specifier);
+    RUN_TEST(test_log_rejects_positional_format_specifier);
+    RUN_TEST(test_log_rejects_incomplete_format_specifier);
+    RUN_TEST(test_log_accepts_percent_escape_and_common_iso_c17_specifiers);
     return UNITY_END();
 }
