@@ -41,10 +41,7 @@ static void test_create_console_sink_initializes_public_state(void) {
 }
 
 static void test_create_console_sink_rejects_null_out_sink(void) {
-    Sink *sink = (Sink *)(uintptr_t)0x1;
-
     TEST_ASSERT_EQUAL_INT(LOG_STATUS_INVALID_ARGUMENT, logcore_console_sink_create(NULL));
-    TEST_ASSERT_NULL(sink);
 }
 
 int main(void) {
