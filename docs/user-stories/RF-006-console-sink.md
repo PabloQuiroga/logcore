@@ -4,7 +4,7 @@
 
 - **Requisito:** RF-006, RF-005, RF-008, RF-009 (integración parcial)
 - **Fuente:** `docs/specification.md` §5.6, §5.5, §9.2; `docs/design/sinks.md` §4
-- **Estado:** Implementada (CI local verde, pendiente de push/CI GitHub y merge)
+- **Estado:** Implementada (CI verde, pendiente de merge a develop)
 - **Rama:** `rf/RF-006-console-sink`
 - **Diseño:** `docs/design/sinks.md`
 - **ADR:** —
