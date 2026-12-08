@@ -85,3 +85,10 @@ target_include_directories(logcore_unit_record_format PRIVATE ${CMAKE_CURRENT_SO
 
 add_test(NAME record_format COMMAND logcore_unit_record_format)
 set_tests_properties(record_format PROPERTIES LABELS "unit;RF-009")
+
+add_executable(logcore_unit_logger_dispatch test_logger_dispatch.c)
+target_link_libraries(logcore_unit_logger_dispatch PRIVATE unity LogCore::LogCore logcore_test_support)
+target_include_directories(logcore_unit_logger_dispatch PRIVATE ${CMAKE_CURRENT_SOURCE_DIR}/../../src)
+
+add_test(NAME logger_dispatch COMMAND logcore_unit_logger_dispatch)
+set_tests_properties(logger_dispatch PROPERTIES LABELS "unit;RF-003;RF-009;RF-013")
