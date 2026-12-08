@@ -23,6 +23,7 @@ add_library(logcore
   src/internal/logcore_test_hooks.c
   src/internal/logcore_escape.c
   src/internal/logcore_timestamp.c
+  src/internal/logcore_record.c
 )
 add_library(LogCore::LogCore ALIAS logcore)
 
