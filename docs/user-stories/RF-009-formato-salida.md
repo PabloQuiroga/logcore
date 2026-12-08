@@ -4,7 +4,7 @@
 
 - **Requisito:** RF-009
 - **Fuente:** `docs/specification.md` §4 (RF-009, RF-010), §8 (pasos 15-17)
-- **Estado:** Implementada (CI local verde, pendiente de push/CI GitHub y merge)
+- **Estado:** Implementada (CI verde, pendiente de merge a develop)
 - **Rama:** `rf/RF-009-record-format`
 - **Diseño:** `docs/design/core-logger.md`, `docs/design/platform.md`
 - **ADR:** ADR-0005
