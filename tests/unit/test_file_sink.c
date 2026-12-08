@@ -79,7 +79,8 @@ static void test_create_file_sink_publishes_file_sink_state(void) {
 
 static void test_create_file_sink_append_false_truncates_file(void) {
     FILE *file = fopen(RF007_PATH, "wb");
-    TEST_ASSERT_EQUAL_INT(LOG_STATUS_OK, fwrite("OLD", 1U, 3U, file));
+    TEST_ASSERT_NOT_NULL(file);
+    TEST_ASSERT_EQUAL_UINT64(3U, (uint64_t)fwrite("OLD", 1U, 3U, file));
     TEST_ASSERT_EQUAL_INT(0, fclose(file));
 
     Sink *sink = NULL;
@@ -92,7 +93,8 @@ static void test_create_file_sink_append_false_truncates_file(void) {
 
 static void test_create_file_sink_append_true_preserves_content(void) {
     FILE *file = fopen(RF007_PATH, "wb");
-    TEST_ASSERT_EQUAL_INT(LOG_STATUS_OK, fwrite("OLD", 1U, 3U, file));
+    TEST_ASSERT_NOT_NULL(file);
+    TEST_ASSERT_EQUAL_UINT64(3U, (uint64_t)fwrite("OLD", 1U, 3U, file));
     TEST_ASSERT_EQUAL_INT(0, fclose(file));
 
     Sink *sink = NULL;
