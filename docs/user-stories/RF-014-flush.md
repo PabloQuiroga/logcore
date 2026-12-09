@@ -4,7 +4,7 @@
 
 - **Requisito:** RF-014
 - **Fuente:** `docs/specification.md` §4 (RF-014), §5.3.4, §10.3
-- **Estado:** En análisis
+- **Estado:** Implementada (contrato base cubierto por dispatch; CI remota pendiente)
 - **Rama:** `rf/RF-014-flush`
 - **Diseño:** `docs/design/core-logger.md`, `docs/design/sinks.md`, `docs/design/platform.md`
 - **ADR:** `docs/adr/0003-result-and-diagnostic-model.md`, `docs/adr/0004-format-validation-before-vsnprintf.md`
@@ -20,10 +20,10 @@ para asegurar que el registro salga del buffer de stream/ archivo en cada evento
 
 Referencian los contratos normativos de la especificación; no los reemplazan.
 
-- [ ] **CA-1:** ConsoleSink y FileSink realizan flush después de cada escritura exitosa.
-- [ ] **CA-2:** CustomSink puede omitir el callback de flush.
-- [ ] **CA-3:** cuando no se proporcione callback de flush, la operación se considera exitosa.
-- [ ] **CA-4:** cualquier retorno distinto de `LOG_STATUS_OK` del callback flush se considera fallo del sink.
+- [x] **CA-1:** ConsoleSink y FileSink realizan flush después de cada escritura exitosa.
+- [x] **CA-2:** CustomSink puede omitir el callback de flush.
+- [x] **CA-3:** cuando no se proporcione callback de flush, la operación se considera exitosa.
+- [x] **CA-4:** cualquier retorno distinto de `LOG_STATUS_OK` del callback flush se considera fallo del sink.
 
 ## Análisis detallado de cambios incluidos
 
@@ -38,14 +38,14 @@ Referencian los contratos normativos de la especificación; no los reemplazan.
 
 ## Pendiente / fuera de alcance
 
-- Verificar en tests que ConsoleSink/FileSink llamen a flush con stream abierto.
-- Definir caso de CustomSink sin callback flush.
+- Persistencia física inmediata en almacenamiento (fuera de alcance explícito).
+- Destrucción (RF-015) y macros (RF-016) se tratan por separado.
 
 ## Cobertura de test
 
 | Caso | Tipo | Requisito | Estado | Notas |
 |---|---|---|---|---|
-| ConsoleSink flush tras escritura exitosa | unit | RF-014 | Pendiente | `console_sink` / dispatch. |
-| FileSink flush tras escritura exitosa | unit | RF-014 | Pendiente | `file_sink` / dispatch. |
-| CustomSink sin callback flush -> exitosa | unit | RF-014 | Pendiente | custom sink sin flush. |
-| Flush fallo -> `SINK_FAILURE` | unit | RF-014 | Pendiente | dispatch con flush fallo. |
+| ConsoleSink flush tras escritura exitosa | unit | RF-014 | Pasando | dispatch + sink con flush. |
+| FileSink flush tras escritura exitosa | unit | RF-014 | Pasando | dispatch + sink con flush. |
+| CustomSink sin callback flush -> exitosa | unit | RF-014 | Pasando | custom sink sin flush. |
+| Flush fallo -> `SINK_FAILURE` | unit | RF-014 | Pasando | dispatch con flush fallo. |
