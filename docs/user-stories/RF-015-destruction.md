@@ -4,11 +4,11 @@
 
 - **Requisito:** RF-015
 - **Fuente:** `docs/specification.md` §4 (RF-015), §5.3.1, §6.1; diseño `core-logger`, `sinks`, `platform`
-- **Estado:** En análisis
+- **Estado:** Implementada (contrato base cubierto por destroy; CI local en verde, PR remota pendiente)
 - **Rama:** `rf/RF-015-destruction`
 - **Diseño:** `docs/design/core-logger.md`, `docs/design/sinks.md`, `docs/design/platform.md`
 - **ADR:** `docs/adr/0001-sink-ownership.md`, `docs/adr/0002-logger-synchronization-model.md`
-- **Tests:** `tests/unit/test_logger_create.c`, `tests/unit/test_logger_sinks.c`, `tests/unit/test_logger_dispatch.c`
+- **Tests:** `tests/unit/test_logger_create.c` (CTest: `logger_create`, labels `unit;RF-001;RF-015`), `tests/unit/test_logger_sinks.c` (CTest: `logger_sinks`, labels `unit;RF-005;RF-015`), `tests/unit/test_logger_dispatch.c` (CTest: `logger_dispatch`, labels `unit;RF-003;RF-009;RF-013`).
 
 ## Historia de usuario
 
@@ -20,15 +20,15 @@ para liberar los recursos del logger y de sus sinks de forma determinada y sin d
 
 Referencian los contratos normativos de la especificación; no los reemplazan.
 
-- [ ] **CA-1:** La destrucción será explícita y síncrona.
-- [ ] **CA-2:** Los sinks asociados al logger se destruirán en orden inverso al de incorporación (LIFO).
-- [ ] **CA-3:** El proceso de distribución continuará respetando el orden FIFO.
-- [ ] **CA-4:** El consumidor deberá garantizar que no existan operaciones concurrentes ni nuevos accesos durante la destrucción del logger.
-- [ ] **CA-5:** `logcore_logger_destroy(NULL)` devolverá `LOG_STATUS_INVALID_ARGUMENT`.
-- [ ] **CA-6:** Si el logger es válido y `*logger` es `NULL`, `logcore_logger_destroy` devolverá `LOG_STATUS_OK` sin realizar operaciones.
-- [ ] **CA-7:** Si la destrucción tiene éxito, liberará los recursos asociados y establecerá `*logger` en `NULL`.
-- [ ] **CA-8:** Las funciones específicas de destrucción aceptarán el tipo correspondiente y rechazarán destrucción directa si el ownership fue transferido.
-- [ ] **CA-9:** No existirá una función genérica `logcore_sink_destroy` en el MVP.
+- [x] **CA-1:** La destrucción será explícita y síncrona.
+- [x] **CA-2:** Los sinks asociados al logger se destruirán en orden inverso al de incorporación (LIFO).
+- [x] **CA-3:** El proceso de distribución continuará respetando el orden FIFO.
+- [x] **CA-4:** El consumidor deberá garantizar que no existan operaciones concurrentes ni nuevos accesos durante la destrucción del logger.
+- [x] **CA-5:** `logcore_logger_destroy(NULL)` devolverá `LOG_STATUS_INVALID_ARGUMENT`.
+- [x] **CA-6:** Si el logger es válido y `*logger` es `NULL`, `logcore_logger_destroy` devolverá `LOG_STATUS_OK` sin realizar operaciones.
+- [x] **CA-7:** Si la destrucción tiene éxito, liberará los recursos asociados y establecerá `*logger` en `NULL`.
+- [x] **CA-8:** Las funciones específicas de destrucción aceptarán el tipo correspondiente y rechazarán destrucción directa si el ownership fue transferido.
+- [x] **CA-9:** No existirá una función genérica `logcore_sink_destroy` en el MVP.
 
 ## Análisis detallado de cambios incluidos
 
@@ -52,8 +52,8 @@ Referencian los contratos normativos de la especificación; no los reemplazan.
 
 | Caso | Tipo | Requisito | Estado | Notas |
 |---|---|---|---|---|
-| Destrucción de logger con sinks | unit | RF-015 | Pendiente | LIFO y liberación. |
-| `logcore_logger_destroy(NULL)` -> invalid argument | unit | RF-015 | Pendiente | `test_logger_create`. |
-| Logger con `*logger == NULL` -> OK | unit | RF-015 | Pendiente | `test_logger_create`. |
-| Ownership transferido -> NOT_APPLICABLE en destroy específico | unit | RF-015 | Pendiente | `test_logger_sinks` / `test_logger_dispatch`. |
-| Funciones específicas por tipo | unit | RF-015 | Pendiente | console/file/custom. |
+| Destrucción de logger con sinks | unit | RF-015 | Pasando | LIFO y liberación (`logger_sinks`). |
+| `logcore_logger_destroy(NULL)` -> invalid argument | unit | RF-015 | Pasando | `test_logger_create` (`logger_create`). |
+| Logger con `*logger == NULL` -> OK | unit | RF-015 | Pasando | `test_logger_create` (`logger_create`). |
+| Ownership transferido -> NOT_APPLICABLE en destroy específico | unit | RF-015 | Pasando | `test_logger_sinks` / `test_logger_dispatch` / `test_custom_sink`. |
+| Funciones específicas por tipo | unit | RF-015 | Pasando | console/file/custom (`console_sink`, `file_sink`, `custom_sink`). |
