@@ -4,11 +4,11 @@
 
 - **Requisito:** RF-013
 - **Fuente:** `docs/specification.md` §4 (RF-013), §10.3, §11.3
-- **Estado:** En análisis
+- **Estado:** Implementada (contrato base cubierto por dispatch; pendiente CI remota)
 - **Rama:** `rf/RF-013-write-errors`
 - **Diseño:** `docs/design/core-logger.md`, `docs/design/sinks.md`
 - **ADR:** `docs/adr/0003-result-and-diagnostic-model.md`, `docs/adr/0006-filesink-path-reservation.md` (sinks), `docs/adr/0008-*` (pendiente)
-- **Tests:** `tests/unit/test_logger_dispatch.c` (existente), `tests/unit/test_custom_sink.c`, `tests/unit/test_file_sink.c` (integración) / por definir (fallo/flush write)
+- **Tests:** `tests/unit/test_logger_dispatch.c` (CTest: `logger_dispatch`, labels `unit;RF-003;RF-009;RF-013`), `tests/unit/test_custom_sink.c`, `tests/unit/test_file_sink.c` (integración)
 
 ## Historia de usuario
 
@@ -20,12 +20,12 @@ para poder diagnosticar errores de persistencia sin perder registros posteriores
 
 Referencian los contratos normativos de la especificación; no los reemplazan.
 
-- [ ] **CA-1:** cada sink recibe el registro completo como unidad lógica de escritura.
-- [ ] **CA-2:** escritura incompleta → fallida (sin reintentos automáticos).
-- [ ] **CA-3:** si un sink falla, no se ejecuta su flush.
-- [ ] **CA-4:** fallo de sink no impide distribución hacia los siguientes sinks aplicables.
-- [ ] **CA-5:** fallos devueltos por callbacks de sink (incl. `LOG_STATUS_PLATFORM_FAILURE`) se consideran fallos de sink y no interrumpen la distribución.
-- [ ] **CA-6:** errores internos de plataforma de LogCore que impidan continuar distribución → interrupción inmediata; no se invocan callbacks de sinks restantes.
+- [x] **CA-1:** cada sink recibe el registro completo como unidad lógica de escritura.
+- [x] **CA-2:** escritura incompleta → fallida (sin reintentos automáticos).
+- [x] **CA-3:** si un sink falla, no se ejecuta su flush.
+- [x] **CA-4:** fallo de sink no impide distribución hacia los siguientes sinks aplicables.
+- [x] **CA-5:** fallos devueltos por callbacks de sink (incl. `LOG_STATUS_PLATFORM_FAILURE`) se consideran fallos de sink y no interrumpen la distribución.
+- [x] **CA-6:** errores internos de plataforma de LogCore que impidan continuar distribución → interrupción inmediata; no se invocan callbacks de sinks restantes.
 
 ## Análisis detallado de cambios incluidos
 
@@ -48,7 +48,8 @@ Referencian los contratos normativos de la especificación; no los reemplazan.
 
 | Caso | Tipo | Requisito | Estado | Notas |
 |---|---|---|---|---|
-| Fallo de sink no impide siguiente sink | unit | RF-013 | Pendiente | con custom sinks fail/success. |
-| Fallo de write no ejecuta flush | unit | RF-013 | Pendiente | custom sink write fail + flush spy. |
-| Fallo de flush reporta y continúa | unit | RF-013 | Pendiente | custom sink flush fail. |
-| Error platform de callback continúa distribución | unit | RF-013 | Pendiente | custom sink callback platform failure. |
+| Fallo de sink no impide siguiente sink | unit | RF-013 | Pasando | `test_dispatch_write_failure_reports_sink_failure_and_continues`. |
+| Fallo de write no ejecuta flush | unit | RF-013 | Pasando | `cap1.flush_calls == 0` tras write fail. |
+| Fallo de flush reporta y continúa | unit | RF-013 | Pasando | `test_dispatch_flush_failure_reports_sink_failure`. |
+| Error platform de callback continúa distribución | unit | RF-013 | Pasando | callback status platform failure -> sink failure. |
+| Escritura completa como unidad lógica | unit | RF-013 | Pasando | asserts de `last_record`/tamaño. |
