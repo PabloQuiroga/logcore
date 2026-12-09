@@ -176,6 +176,41 @@ static void test_add_sink_oom_does_not_transfer_or_modify_logger(void) {
     destroy_logger(&logger);
 }
 
+static int rf015_destroy_order[2];
+static int rf015_destroy_count;
+
+static void rf015_destroy_cb1(void *user_data) {
+    (void)user_data;
+    rf015_destroy_order[0] = rf015_destroy_count++;
+}
+
+static void rf015_destroy_cb2(void *user_data) {
+    (void)user_data;
+    rf015_destroy_order[1] = rf015_destroy_count++;
+}
+
+static void test_destroy_logger_destroys_sinks_lifo(void) {
+    Logger *logger = NULL;
+    Sink *s1 = NULL;
+    Sink *s2 = NULL;
+
+    rf015_destroy_order[0] = -1;
+    rf015_destroy_order[1] = -1;
+    rf015_destroy_count = 0;
+
+    TEST_ASSERT_EQUAL_INT(LOG_STATUS_OK, logcore_logger_create(&logger));
+    TEST_ASSERT_EQUAL_INT(LOG_STATUS_OK, logcore_custom_sink_create(test_write, NULL, rf015_destroy_cb1, NULL, &s1));
+    TEST_ASSERT_EQUAL_INT(LOG_STATUS_OK, logcore_custom_sink_create(test_write, NULL, rf015_destroy_cb2, NULL, &s2));
+    TEST_ASSERT_EQUAL_INT(LOG_STATUS_OK, logcore_logger_add_sink(logger, &s1));
+    TEST_ASSERT_EQUAL_INT(LOG_STATUS_OK, logcore_logger_add_sink(logger, &s2));
+
+    TEST_ASSERT_EQUAL_INT(LOG_STATUS_OK, logcore_logger_destroy(&logger));
+
+    /* LIFO: the last added sink (s2) is destroyed before the first (s1). */
+    TEST_ASSERT_EQUAL_INT(0, rf015_destroy_order[1]);
+    TEST_ASSERT_EQUAL_INT(1, rf015_destroy_order[0]);
+}
+
 static void test_destroy_logger_destroys_attached_sinks(void) {
     Logger *logger = NULL;
     Sink *s1 = NULL;
@@ -203,6 +238,7 @@ int main(void) {
     RUN_TEST(test_add_sink_rejects_already_transferred_sink);
     RUN_TEST(test_get_sink_validates_args_and_range);
     RUN_TEST(test_add_sink_oom_does_not_transfer_or_modify_logger);
+    RUN_TEST(test_destroy_logger_destroys_sinks_lifo);
     RUN_TEST(test_destroy_logger_destroys_attached_sinks);
     return UNITY_END();
 }

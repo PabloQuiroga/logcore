@@ -150,6 +150,16 @@ static void test_create_mutex_init_failure_releases_partial_resources(void) {
     TEST_ASSERT_EQUAL_UINT(1U, (unsigned int)spy.free_calls);
 }
 
+static void test_destroy_rejects_null_logger(void) {
+    TEST_ASSERT_EQUAL_INT(LOG_STATUS_INVALID_ARGUMENT, logcore_logger_destroy(NULL));
+}
+
+static void test_destroy_with_null_logger_pointer_returns_ok(void) {
+    Logger *logger = NULL;
+
+    TEST_ASSERT_EQUAL_INT(LOG_STATUS_OK, logcore_logger_destroy(&logger));
+}
+
 int main(void) {
     UNITY_BEGIN();
     RUN_TEST(test_create_rejects_null_out_logger);
@@ -161,5 +171,7 @@ int main(void) {
     RUN_TEST(test_create_produces_independent_instances);
     RUN_TEST(test_create_oom_does_not_publish_partial_instance);
     RUN_TEST(test_create_mutex_init_failure_releases_partial_resources);
+    RUN_TEST(test_destroy_rejects_null_logger);
+    RUN_TEST(test_destroy_with_null_logger_pointer_returns_ok);
     return UNITY_END();
 }
