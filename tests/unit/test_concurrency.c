@@ -955,8 +955,14 @@ static void test_logger_destroy_window_rejects_new_operations(void) {
     TEST_ASSERT_EQUAL_INT(LOG_STATUS_OK, logcore_logger_add_sink(logger, &sink));
     TEST_ASSERT_EQUAL_INT(LOG_STATUS_OK, logcore_custom_sink_create(count_write, NULL, NULL, NULL, &second_sink));
 
+#if defined(_WIN32)
+    HANDLE destroy_threads[1];
+    destroy_threads[0] = CreateThread(NULL, 0, destroy_thread_main, &logger, 0, NULL);
+    TEST_ASSERT_NOT_NULL(destroy_threads[0]);
+#else
     pthread_t destroy_threads[1];
     TEST_ASSERT_EQUAL_INT(0, pthread_create(&destroy_threads[0], NULL, destroy_thread_main, &logger));
+#endif
     TEST_ASSERT_EQUAL_INT(1, wait_for_flag(&g_sink_destroy_entered));
 
     /* The logger is DESTROYING (blocked in the owned sink destroy), so new
@@ -970,9 +976,14 @@ static void test_logger_destroy_window_rejects_new_operations(void) {
     TEST_ASSERT_EQUAL_INT(LOG_STATUS_NOT_APPLICABLE, logcore_logger_add_sink(logger, &second_sink));
 
     logcore_atomic_int_store(&g_sink_destroy_release, 1);
+#if defined(_WIN32)
+    TEST_ASSERT_EQUAL_UINT(WAIT_OBJECT_0, (unsigned int)WaitForSingleObject(destroy_threads[0], INFINITE));
+    TEST_ASSERT_TRUE(CloseHandle(destroy_threads[0]));
+#else
     for (int i = 0; i < 1; i++) {
         TEST_ASSERT_EQUAL_INT(0, pthread_join(destroy_threads[i], NULL));
     }
+#endif
     TEST_ASSERT_NULL_MESSAGE(logger, "destroy must clear the logger pointer");
     TEST_ASSERT_EQUAL_INT(LOG_STATUS_OK, logcore_custom_sink_destroy(&second_sink));
 }
