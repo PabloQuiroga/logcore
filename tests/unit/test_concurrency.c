@@ -6,6 +6,7 @@
 
 #include <stddef.h>
 #include <stdint.h>
+#include <stdio.h>
 #include <string.h>
 
 #if defined(_WIN32)
@@ -361,9 +362,102 @@ static void test_concurrent_set_level_while_logging(void) {
     TEST_ASSERT_EQUAL_INT(LOG_STATUS_OK, logcore_logger_destroy(&logger));
 }
 
+#define RESERVE_THREADS 8
+#define RESERVE_ITERS 30
+#define RESERVE_PATH "logcore_rnf015_reserve.tmp"
+
+typedef struct {
+    const char *path;
+    LogStatus status;
+    Sink *sink;
+} ReserveWorker;
+
+#if defined(_WIN32)
+static DWORD WINAPI reserve_worker(void *arg) {
+    ReserveWorker *w = (ReserveWorker *)arg;
+    w->sink = NULL;
+    w->status = logcore_file_sink_create(w->path, true, &w->sink);
+    return 0;
+}
+#else
+static void *reserve_worker(void *arg) {
+    ReserveWorker *w = (ReserveWorker *)arg;
+    w->sink = NULL;
+    w->status = logcore_file_sink_create(w->path, true, &w->sink);
+    return NULL;
+}
+#endif
+
+static void test_concurrent_file_sink_reserve_same_path(void) {
+    for (int iter = 0; iter < RESERVE_ITERS; iter++) {
+        (void)remove(RESERVE_PATH);
+
+        ReserveWorker workers[RESERVE_THREADS];
+        for (int i = 0; i < RESERVE_THREADS; i++) {
+            workers[i].path = RESERVE_PATH;
+            workers[i].status = LOG_STATUS_INTERNAL_ERROR;
+            workers[i].sink = NULL;
+        }
+
+#if defined(_WIN32)
+        HANDLE threads[RESERVE_THREADS];
+        for (int i = 0; i < RESERVE_THREADS; i++) {
+            threads[i] = CreateThread(NULL, 0, reserve_worker, &workers[i], 0, NULL);
+            TEST_ASSERT_NOT_NULL(threads[i]);
+        }
+        for (int i = 0; i < RESERVE_THREADS; i++) {
+            TEST_ASSERT_EQUAL_UINT(WAIT_OBJECT_0, (unsigned int)WaitForSingleObject(threads[i], INFINITE));
+            TEST_ASSERT_TRUE(CloseHandle(threads[i]));
+        }
+#else
+        pthread_t threads[RESERVE_THREADS];
+        for (int i = 0; i < RESERVE_THREADS; i++) {
+            TEST_ASSERT_EQUAL_INT(0, pthread_create(&threads[i], NULL, reserve_worker, &workers[i]));
+        }
+        for (int i = 0; i < RESERVE_THREADS; i++) {
+            TEST_ASSERT_EQUAL_INT(0, pthread_join(threads[i], NULL));
+        }
+#endif
+
+        int ok_count = 0;
+        int conflict_count = 0;
+        Sink *winner = NULL;
+        for (int i = 0; i < RESERVE_THREADS; i++) {
+            if (workers[i].status == LOG_STATUS_OK) {
+                ok_count++;
+                TEST_ASSERT_NOT_NULL_MESSAGE(workers[i].sink, "winner sink must be published");
+                winner = workers[i].sink;
+            } else if (workers[i].status == LOG_STATUS_NOT_APPLICABLE) {
+                conflict_count++;
+                TEST_ASSERT_NULL_MESSAGE(workers[i].sink, "conflicting create must keep out_sink NULL");
+            } else {
+                char msg[96];
+                (void)snprintf(msg, sizeof(msg), "unexpected status=%d iter=%d worker=%d", (int)workers[i].status, iter, i);
+                TEST_FAIL_MESSAGE(msg);
+            }
+        }
+        TEST_ASSERT_EQUAL_INT_MESSAGE(1, ok_count, "exactly one create must reserve the path");
+        TEST_ASSERT_EQUAL_INT_MESSAGE(RESERVE_THREADS - 1, conflict_count, "others must report NOT_APPLICABLE");
+        TEST_ASSERT_NOT_NULL(winner);
+        TEST_ASSERT_EQUAL_INT(LOG_STATUS_OK, logcore_file_sink_destroy(&winner));
+        TEST_ASSERT_NULL(winner);
+        (void)remove(RESERVE_PATH);
+    }
+
+    /* Reservation must be released after completed destroy. */
+    (void)remove(RESERVE_PATH);
+    Sink *sink = NULL;
+    TEST_ASSERT_EQUAL_INT(LOG_STATUS_OK, logcore_file_sink_create(RESERVE_PATH, true, &sink));
+    TEST_ASSERT_NOT_NULL(sink);
+    TEST_ASSERT_EQUAL_INT(LOG_STATUS_OK, logcore_file_sink_destroy(&sink));
+    TEST_ASSERT_NULL(sink);
+    (void)remove(RESERVE_PATH);
+}
+
 int main(void) {
     UNITY_BEGIN();
     RUN_TEST(test_concurrent_log_same_logger_no_lost_or_corrupted_records);
     RUN_TEST(test_concurrent_set_level_while_logging);
+    RUN_TEST(test_concurrent_file_sink_reserve_same_path);
     return UNITY_END();
 }
