@@ -142,6 +142,42 @@ LOGCORE_API LogStatus logcore_logger_log_simple(
     ...
 );
 
+#ifndef LOGCORE_DISABLE_TRACE
+#define LOGCORE_TRACE(logger, ...) logcore_logger_log_simple((logger), LOG_LEVEL_TRACE, __VA_ARGS__)
+#else
+#define LOGCORE_TRACE(...) ((LogStatus)LOG_STATUS_OK)
+#endif
+
+#ifndef LOGCORE_DISABLE_DEBUG
+#define LOGCORE_DEBUG(logger, ...) logcore_logger_log_simple((logger), LOG_LEVEL_DEBUG, __VA_ARGS__)
+#else
+#define LOGCORE_DEBUG(...) ((LogStatus)LOG_STATUS_OK)
+#endif
+
+#ifndef LOGCORE_DISABLE_INFO
+#define LOGCORE_INFO(logger, ...) logcore_logger_log_simple((logger), LOG_LEVEL_INFO, __VA_ARGS__)
+#else
+#define LOGCORE_INFO(...) ((LogStatus)LOG_STATUS_OK)
+#endif
+
+#ifndef LOGCORE_DISABLE_WARN
+#define LOGCORE_WARN(logger, ...) logcore_logger_log_simple((logger), LOG_LEVEL_WARN, __VA_ARGS__)
+#else
+#define LOGCORE_WARN(...) ((LogStatus)LOG_STATUS_OK)
+#endif
+
+#ifndef LOGCORE_DISABLE_ERROR
+#define LOGCORE_ERROR(logger, ...) logcore_logger_log_simple((logger), LOG_LEVEL_ERROR, __VA_ARGS__)
+#else
+#define LOGCORE_ERROR(...) ((LogStatus)LOG_STATUS_OK)
+#endif
+
+#ifndef LOGCORE_DISABLE_FATAL
+#define LOGCORE_FATAL(logger, ...) logcore_logger_log_simple((logger), LOG_LEVEL_FATAL, __VA_ARGS__)
+#else
+#define LOGCORE_FATAL(...) ((LogStatus)LOG_STATUS_OK)
+#endif
+
 #ifdef __cplusplus
 }
 #endif
