@@ -552,11 +552,81 @@ static void test_concurrent_add_sinks_same_logger(void) {
     TEST_ASSERT_EQUAL_INT(LOG_STATUS_OK, logcore_logger_destroy(&logger));
 }
 
+#define INDEP_LOGGERS 2
+#define INDEP_THREADS_PER_LOGGER 2
+
+static void test_concurrent_independent_loggers_isolated(void) {
+    set_fixed_time();
+    Logger *loggers[INDEP_LOGGERS];
+    Sink *sinks[INDEP_LOGGERS];
+    CountSink counters[INDEP_LOGGERS];
+
+    for (int i = 0; i < INDEP_LOGGERS; i++) {
+        loggers[i] = NULL;
+        sinks[i] = NULL;
+        logcore_atomic_int_init(&counters[i].write_calls, 0);
+        logcore_atomic_int_init(&counters[i].malformed, 0);
+        TEST_ASSERT_EQUAL_INT(LOG_STATUS_OK, logcore_logger_create(&loggers[i]));
+        TEST_ASSERT_EQUAL_INT(LOG_STATUS_OK, logcore_custom_sink_create(count_write, NULL, NULL, &counters[i], &sinks[i]));
+        TEST_ASSERT_NOT_NULL_MESSAGE(sinks[i], "independent logger sink must be created");
+        TEST_ASSERT_EQUAL_INT(LOG_STATUS_OK, logcore_logger_add_sink(loggers[i], &sinks[i]));
+    }
+
+    LogWorker workers[INDEP_LOGGERS * INDEP_THREADS_PER_LOGGER];
+    for (int l = 0; l < INDEP_LOGGERS; l++) {
+        for (int t = 0; t < INDEP_THREADS_PER_LOGGER; t++) {
+            const int idx = (l * INDEP_THREADS_PER_LOGGER) + t;
+            workers[idx].logger = loggers[l];
+            workers[idx].thread_index = (l * 10) + t;
+            logcore_atomic_int_init(&workers[idx].failures, 0);
+            logcore_atomic_int_init(&workers[idx].last_status, (int)(((LOG_RESULT_OK & 0xFFFF) << 16) | (LOG_STATUS_OK & 0xFFFF)));
+        }
+    }
+
+#if defined(_WIN32)
+    HANDLE threads[INDEP_LOGGERS * INDEP_THREADS_PER_LOGGER];
+    for (int i = 0; i < INDEP_LOGGERS * INDEP_THREADS_PER_LOGGER; i++) {
+        threads[i] = CreateThread(NULL, 0, log_worker, &workers[i], 0, NULL);
+        TEST_ASSERT_NOT_NULL(threads[i]);
+    }
+    for (int i = 0; i < INDEP_LOGGERS * INDEP_THREADS_PER_LOGGER; i++) {
+        TEST_ASSERT_EQUAL_UINT(WAIT_OBJECT_0, (unsigned int)WaitForSingleObject(threads[i], INFINITE));
+        TEST_ASSERT_TRUE(CloseHandle(threads[i]));
+    }
+#else
+    pthread_t threads[INDEP_LOGGERS * INDEP_THREADS_PER_LOGGER];
+    for (int i = 0; i < INDEP_LOGGERS * INDEP_THREADS_PER_LOGGER; i++) {
+        TEST_ASSERT_EQUAL_INT(0, pthread_create(&threads[i], NULL, log_worker, &workers[i]));
+    }
+    for (int i = 0; i < INDEP_LOGGERS * INDEP_THREADS_PER_LOGGER; i++) {
+        TEST_ASSERT_EQUAL_INT(0, pthread_join(threads[i], NULL));
+    }
+#endif
+
+    for (int i = 0; i < INDEP_LOGGERS * INDEP_THREADS_PER_LOGGER; i++) {
+        const int packed = logcore_atomic_int_load(&workers[i].last_status);
+        const int st = packed & 0xFFFF;
+        const int res = (packed >> 16) & 0xFFFF;
+        TEST_ASSERT_EQUAL_INT_MESSAGE(0, logcore_atomic_int_load(&workers[i].failures), "independent logger worker failed");
+        TEST_ASSERT_EQUAL_INT_MESSAGE((int)LOG_STATUS_OK, st, "independent logger worker status");
+        TEST_ASSERT_EQUAL_INT_MESSAGE((int)LOG_RESULT_OK, res, "independent logger worker result");
+    }
+
+    for (int i = 0; i < INDEP_LOGGERS; i++) {
+        TEST_ASSERT_EQUAL_INT_MESSAGE(0, logcore_atomic_int_load(&counters[i].malformed), "independent logger sink malformed");
+        TEST_ASSERT_EQUAL_INT_MESSAGE(INDEP_THREADS_PER_LOGGER * CONC_MSGS_PER_THREAD,
+                                      logcore_atomic_int_load(&counters[i].write_calls),
+                                      "independent logger sink write count mismatch");
+        TEST_ASSERT_EQUAL_INT(LOG_STATUS_OK, logcore_logger_destroy(&loggers[i]));
+    }
+}
+
 int main(void) {
     UNITY_BEGIN();
     RUN_TEST(test_concurrent_log_same_logger_no_lost_or_corrupted_records);
     RUN_TEST(test_concurrent_set_level_while_logging);
     RUN_TEST(test_concurrent_file_sink_reserve_same_path);
     RUN_TEST(test_concurrent_add_sinks_same_logger);
+    RUN_TEST(test_concurrent_independent_loggers_isolated);
     return UNITY_END();
 }
