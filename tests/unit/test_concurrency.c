@@ -1,0 +1,168 @@
+#include "logcore/custom_sink.h"
+#include "logcore/logcore.h"
+#include "internal/logcore_test_hooks.h"
+#include "platform/logcore_platform.h"
+#include "unity.h"
+
+#include <stddef.h>
+#include <stdint.h>
+#include <string.h>
+
+#if defined(_WIN32)
+  #ifndef WIN32_LEAN_AND_MEAN
+    #define WIN32_LEAN_AND_MEAN
+  #endif
+  #include <windows.h>
+#else
+  #include <pthread.h>
+#endif
+
+/* RNF-015 — concurrent logging on the same Logger. */
+
+#define CONC_THREADS 4
+#define CONC_MSGS_PER_THREAD 200
+
+typedef struct {
+    logcore_atomic_int_t write_calls;
+    logcore_atomic_int_t malformed;
+} CountSink;
+
+static LogStatus count_write(void *user_data, const char *record, size_t record_size) {
+    CountSink *sink = (CountSink *)user_data;
+    if (record == NULL || record_size == 0U) {
+        logcore_atomic_int_fetch_add(&sink->malformed, 1);
+        return LOG_STATUS_INTERNAL_ERROR;
+    }
+    if (record[record_size - 1U] != '\n') {
+        logcore_atomic_int_fetch_add(&sink->malformed, 1);
+        return LOG_STATUS_INTERNAL_ERROR;
+    }
+    /* Basic shape check: starts with ISO-8601 UTC timestamp prefix. */
+    if (record_size < 25U || record[4] != '-' || record[10] != 'T' || record[23] != 'Z') {
+        logcore_atomic_int_fetch_add(&sink->malformed, 1);
+        return LOG_STATUS_INTERNAL_ERROR;
+    }
+    logcore_atomic_int_fetch_add(&sink->write_calls, 1);
+    return LOG_STATUS_OK;
+}
+
+static LogCoreTestTimeResult fixed_utc_now(LogCoreUtcTime *out_time, void *user_data) {
+    const LogCoreUtcTime *fixed = (const LogCoreUtcTime *)user_data;
+    *out_time = *fixed;
+    return LOGCORE_TEST_TIME_OK;
+}
+
+static void set_fixed_time(void) {
+    static LogCoreUtcTime fixed = {2026, 12, 10, 8, 0, 0, 0};
+    LogCoreTestPlatformHooks hooks = {0};
+    hooks.utc_now = fixed_utc_now;
+    hooks.user_data = &fixed;
+    TEST_ASSERT_TRUE(logcore_test_set_platform_hooks(&hooks));
+}
+
+typedef struct {
+    Logger *logger;
+    int thread_index;
+    logcore_atomic_int_t failures;
+    logcore_atomic_int_t last_status;
+} LogWorker;
+
+#if defined(_WIN32)
+static DWORD WINAPI log_worker(void *arg) {
+    LogWorker *w = (LogWorker *)arg;
+    for (int i = 0; i < CONC_MSGS_PER_THREAD; i++) {
+        LogResult result = LOG_RESULT_NOT_EXECUTED;
+        const LogStatus st = logcore_logger_log(w->logger, LOG_LEVEL_INFO, &result, NULL,
+                                                "msg-%d-%d", w->thread_index, i);
+        if (st != LOG_STATUS_OK || result != LOG_RESULT_OK) {
+            logcore_atomic_int_store(&w->last_status, (int)((result << 16) | (st & 0xFFFF)));
+            logcore_atomic_int_fetch_add(&w->failures, 1);
+            break;
+        }
+    }
+    return 0;
+}
+#else
+static void *log_worker(void *arg) {
+    LogWorker *w = (LogWorker *)arg;
+    for (int i = 0; i < CONC_MSGS_PER_THREAD; i++) {
+        LogResult result = LOG_RESULT_NOT_EXECUTED;
+        const LogStatus st = logcore_logger_log(w->logger, LOG_LEVEL_INFO, &result, NULL,
+                                                "msg-%d-%d", w->thread_index, i);
+        if (st != LOG_STATUS_OK || result != LOG_RESULT_OK) {
+            logcore_atomic_int_store(&w->last_status, (int)((result << 16) | (st & 0xFFFF)));
+            logcore_atomic_int_fetch_add(&w->failures, 1);
+            break;
+        }
+    }
+    return NULL;
+}
+#endif
+
+void setUp(void) {
+    logcore_test_reset_all();
+}
+
+void tearDown(void) {
+    logcore_test_reset_all();
+}
+
+static void test_concurrent_log_same_logger_no_lost_or_corrupted_records(void) {
+    set_fixed_time();
+    Logger *logger = NULL;
+    Sink *sink = NULL;
+    CountSink cs;
+    logcore_atomic_int_init(&cs.write_calls, 0);
+    logcore_atomic_int_init(&cs.malformed, 0);
+
+    TEST_ASSERT_EQUAL_INT(LOG_STATUS_OK, logcore_logger_create(&logger));
+    TEST_ASSERT_EQUAL_INT(LOG_STATUS_OK, logcore_custom_sink_create(count_write, NULL, NULL, &cs, &sink));
+    TEST_ASSERT_EQUAL_INT(LOG_STATUS_OK, logcore_logger_add_sink(logger, &sink));
+
+    LogWorker workers[CONC_THREADS];
+    for (int i = 0; i < CONC_THREADS; i++) {
+        workers[i].logger = logger;
+        workers[i].thread_index = i;
+        logcore_atomic_int_init(&workers[i].failures, 0);
+        logcore_atomic_int_init(&workers[i].last_status, (int)(((LOG_RESULT_OK & 0xFFFF) << 16) | (LOG_STATUS_OK & 0xFFFF)));
+    }
+
+#if defined(_WIN32)
+    HANDLE threads[CONC_THREADS];
+    for (int i = 0; i < CONC_THREADS; i++) {
+        threads[i] = CreateThread(NULL, 0, log_worker, &workers[i], 0, NULL);
+        TEST_ASSERT_NOT_NULL(threads[i]);
+    }
+    for (int i = 0; i < CONC_THREADS; i++) {
+        TEST_ASSERT_EQUAL_UINT(WAIT_OBJECT_0, (unsigned int)WaitForSingleObject(threads[i], INFINITE));
+        TEST_ASSERT_TRUE(CloseHandle(threads[i]));
+    }
+#else
+    pthread_t threads[CONC_THREADS];
+    for (int i = 0; i < CONC_THREADS; i++) {
+        TEST_ASSERT_EQUAL_INT(0, pthread_create(&threads[i], NULL, log_worker, &workers[i]));
+    }
+    for (int i = 0; i < CONC_THREADS; i++) {
+        TEST_ASSERT_EQUAL_INT(0, pthread_join(threads[i], NULL));
+    }
+#endif
+
+    for (int i = 0; i < CONC_THREADS; i++) {
+        const int packed = logcore_atomic_int_load(&workers[i].last_status);
+        const int st = packed & 0xFFFF;
+        const int res = (packed >> 16) & 0xFFFF;
+        TEST_ASSERT_EQUAL_INT_MESSAGE(0, logcore_atomic_int_load(&workers[i].failures), "worker reported log failure");
+        TEST_ASSERT_EQUAL_INT_MESSAGE((int)LOG_STATUS_OK, st, "worker last_status(status)");
+        TEST_ASSERT_EQUAL_INT_MESSAGE((int)LOG_RESULT_OK, res, "worker last_status(result)");
+    }
+    TEST_ASSERT_EQUAL_INT(0, logcore_atomic_int_load(&cs.malformed));
+    TEST_ASSERT_EQUAL_INT(CONC_THREADS * CONC_MSGS_PER_THREAD, logcore_atomic_int_load(&cs.write_calls));
+
+    TEST_ASSERT_EQUAL_INT(LOG_STATUS_OK, logcore_logger_destroy(&logger));
+}
+
+int main(void) {
+    UNITY_BEGIN();
+    RUN_TEST(test_concurrent_log_same_logger_no_lost_or_corrupted_records);
+    return UNITY_END();
+}
