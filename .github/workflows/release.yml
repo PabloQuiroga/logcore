@@ -1,0 +1,162 @@
+name: Release
+
+on:
+  push:
+    tags:
+      - 'v*'
+  workflow_dispatch:
+    inputs:
+      tag:
+        description: 'Tag to release (e.g. v0.1.0). Required for manual runs.'
+        required: true
+        type: string
+
+permissions:
+  contents: read
+
+concurrency:
+  group: release-${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: false
+
+jobs:
+  build-package:
+    name: package (${{ matrix.platform.name }}, Release, shared=${{ matrix.shared }})
+    runs-on: ${{ matrix.platform.os }}
+    timeout-minutes: 20
+    strategy:
+      fail-fast: false
+      matrix:
+        platform:
+          - { os: macos-latest, name: macos-appleclang, cc: clang }
+          - { os: ubuntu-latest, name: linux-gcc, cc: gcc }
+          - { os: ubuntu-latest, name: linux-clang, cc: clang }
+          - { os: windows-latest, name: windows-msvc, cc: cl }
+        shared: [OFF, ON]
+
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Resolve release tag
+        id: meta
+        shell: bash
+        run: |
+          if [[ "${{ github.event_name }}" == "workflow_dispatch" ]]; then
+            tag="${{ inputs.tag }}"
+          else
+            tag="${GITHUB_REF_NAME}"
+          fi
+          if [[ -z "$tag" ]]; then
+            echo "release tag is required" >&2
+            exit 1
+          fi
+          echo "tag=$tag" >> "$GITHUB_OUTPUT"
+          echo "artifact=logcore-${tag}-${{ matrix.platform.name }}-Release-shared-${{ matrix.shared }}" >> "$GITHUB_OUTPUT"
+
+      - name: Configure
+        shell: bash
+        run: |
+          args=(
+            -S .
+            -B build
+            -DCMAKE_BUILD_TYPE=Release
+            -DBUILD_SHARED_LIBS=${{ matrix.shared }}
+            -DLOGCORE_BUILD_TESTS=ON
+            -DCMAKE_INSTALL_PREFIX="${{ github.workspace }}/stage"
+          )
+          if [[ "${{ runner.os }}" != "Windows" ]]; then
+            args+=(-DCMAKE_C_COMPILER=${{ matrix.platform.cc }})
+          fi
+          cmake "${args[@]}"
+
+      - name: Build
+        run: cmake --build build --config Release --parallel
+
+      - name: Test
+        run: ctest --test-dir build -C Release --output-on-failure
+
+      - name: Install
+        run: cmake --install build --config Release --prefix "${{ github.workspace }}/stage"
+
+      - name: Package (Unix)
+        if: runner.os != 'Windows'
+        shell: bash
+        run: |
+          set -euo pipefail
+          mkdir -p dist
+          tar -C stage -czf "dist/${{ steps.meta.outputs.artifact }}.tar.gz" .
+
+      - name: Package (Windows)
+        if: runner.os == 'Windows'
+        shell: pwsh
+        run: |
+          New-Item -ItemType Directory -Force -Path dist | Out-Null
+          Compress-Archive -Path "${{ github.workspace }}\stage\*" -DestinationPath "dist\${{ steps.meta.outputs.artifact }}.zip" -Force
+
+      - name: Upload package artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: ${{ steps.meta.outputs.artifact }}
+          path: dist/*
+          if-no-files-found: error
+          retention-days: 7
+
+  draft-release:
+    name: draft-release
+    needs: build-package
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    permissions:
+      contents: write
+
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Resolve release tag
+        id: meta
+        shell: bash
+        run: |
+          if [[ "${{ github.event_name }}" == "workflow_dispatch" ]]; then
+            tag="${{ inputs.tag }}"
+          else
+            tag="${GITHUB_REF_NAME}"
+          fi
+          if [[ -z "$tag" ]]; then
+            echo "release tag is required" >&2
+            exit 1
+          fi
+          echo "tag=$tag" >> "$GITHUB_OUTPUT"
+
+      - name: Download package artifacts
+        uses: actions/download-artifact@v4
+        with:
+          path: dist
+          merge-multiple: true
+
+      - name: Generate checksums
+        shell: bash
+        run: |
+          set -euo pipefail
+          cd dist
+          sha256sum * > SHA256SUMS.txt
+          cat SHA256SUMS.txt
+
+      - name: Create draft GitHub release
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        shell: bash
+        run: |
+          set -euo pipefail
+          tag="${{ steps.meta.outputs.tag }}"
+          if gh release view "$tag" >/dev/null 2>&1; then
+            echo "Release $tag already exists; uploading assets to existing draft/release."
+            gh release upload "$tag" dist/* --clobber
+          else
+            gh release create "$tag" \
+              --draft \
+              --title "$tag" \
+              --generate-notes \
+              --verify-tag=false \
+              dist/*
+          fi
