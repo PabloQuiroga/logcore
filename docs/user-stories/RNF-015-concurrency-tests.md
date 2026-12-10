@@ -34,7 +34,7 @@ Referencian los contratos normativos de la especificación; no los reemplazan.
 | Sincronización global de ConsoleSink | Cubierto (pendiente de PR) | rama `test/rnf-015-console-sink-sync` (test local en verde; PR pendiente) |
 | Reservas concurrentes de rutas FileSink | Cubierto | PR #41 (`203f931`) |
 | Ausencia de intercalación entre registros de instancias de ConsoleSink que usen la sincronización interna de LogCore | Cubierto (pendiente de PR) | rama `test/rnf-015-console-sink-sync` (test local en verde; PR pendiente) |
-| Protocolos de adquisición/espera/liberación del mutex y transiciones de ciclo de vida/admission gate | Pendiente | — |
+| Protocolos de adquisición/espera/liberación del mutex y transiciones de ciclo de vida/admission gate | Cubierto (pendiente de PR) | rama `test/rnf-015-mutex-protocol-lifecycle` (test local en verde; PR pendiente; ventana DESTROYING/admission gate requiere inyección de mutex instrumentado) |
 
 ## Cobertura de test
 
@@ -46,6 +46,8 @@ Referencian los contratos normativos de la especificación; no los reemplazan.
 | `add_sink` concurrente de sinks distintos sobre el mismo logger | concurrency/unit | RNF-015 | Pasando | Mismo binario CTest; ownership transferido, count correcto, dispatch a todos (PR #42). |
 | Loggers independientes en paralelo (2 loggers, 2 hilos por logger, 200 mensajes por hilo) | concurrency/unit | RNF-015 | Pasando (local) | Mismo binario CTest; aislamiento verificado por contadores por logger. |
 | Sincronización global de ConsoleSink (2 loggers x 2 hilos x 200 mensajes, salida capturada) | concurrency/unit | RNF-015 | Pasando (local) | Mismo binario CTest; salida validada: 800 records, una etiqueta `[INFO]` por línea, sin intercalación. |
+| Ciclo de vida/destroy y operaciones con `Logger` NULL (2 casos) | concurrency/unit | RNF-015 | Pasando (local) | Mismo binario CTest; `is_active`, puntero NULL tras destroy, operaciones con NULL devuelven `INVALID_ARGUMENT`. |
+| Operaciones mixtas concurrentes sobre el mismo logger (log + cambios de nivel, 2 hilos x 200 mensajes) | concurrency/unit | RNF-015 | Pasando (local) | Mismo binario CTest; conteos coherentes (400 registros, sink recibe los OK). |
 
 ## Consideraciones
 
