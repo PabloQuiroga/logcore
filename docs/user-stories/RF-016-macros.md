@@ -4,7 +4,7 @@
 
 - **Requisito:** RF-016
 - **Fuente:** `docs/specification.md` §4 (RF-016), §5.1
-- **Estado:** En análisis
+- **Estado:** Implementada (CI local en verde, PR remota pendiente)
 - **Rama:** `rf/RF-016-macros`
 - **Diseño:** `docs/design/core-logger.md`
 - **ADR:** —
@@ -20,14 +20,14 @@ para registrar mensajes con menos boilerplate manteniendo `LogStatus` y la posib
 
 Referencian los contratos normativos de la especificación; no los reemplazan.
 
-- [ ] **CA-1:** Se ofrecen macros para los seis niveles: `LOGCORE_TRACE`, `LOGCORE_DEBUG`, `LOGCORE_INFO`, `LOGCORE_WARN`, `LOGCORE_ERROR`, `LOGCORE_FATAL`.
-- [ ] **CA-2:** Las macros reciben `logger`, `format` y argumentos variádicos.
-- [ ] **CA-3:** Las macros devuelven `LogStatus`.
-- [ ] **CA-4:** Cuando están habilitadas, evalúan cada argumento una sola vez.
-- [ ] **CA-5:** Pueden deshabilitarse individualmente mediante `LOGCORE_DISABLE_TRACE/DEBUG/INFO/WARN/ERROR/FATAL`.
-- [ ] **CA-6:** Cuando una macro de nivel está deshabilitada, no evalúa ninguno de sus argumentos y devuelve `LOG_STATUS_OK`.
-- [ ] **CA-7:** Las macros no son símbolos exportados de la biblioteca.
-- [ ] **CA-8:** La API principal continúa siendo `logcore_logger_log()`.
+- [x] **CA-1:** Se ofrecen macros para los seis niveles: `LOGCORE_TRACE`, `LOGCORE_DEBUG`, `LOGCORE_INFO`, `LOGCORE_WARN`, `LOGCORE_ERROR`, `LOGCORE_FATAL`.
+- [x] **CA-2:** Las macros reciben `logger`, `format` y argumentos variádicos.
+- [x] **CA-3:** Las macros devuelven `LogStatus`.
+- [x] **CA-4:** Cuando están habilitadas, evalúan cada argumento una sola vez.
+- [x] **CA-5:** Pueden deshabilitarse individualmente mediante `LOGCORE_DISABLE_TRACE/DEBUG/INFO/WARN/ERROR/FATAL`.
+- [x] **CA-6:** Cuando una macro de nivel está deshabilitada, no evalúa ninguno de sus argumentos y devuelve `LOG_STATUS_OK`.
+- [x] **CA-7:** Las macros no son símbolos exportados de la biblioteca.
+- [x] **CA-8:** La API principal continúa siendo `logcore_logger_log()`.
 
 ## Análisis detallado de cambios incluidos
 
@@ -49,7 +49,7 @@ Referencian los contratos normativos de la especificación; no los reemplazan.
 
 | Caso | Tipo | Requisito | Estado | Notas |
 |---|---|---|---|---|
-| Macros habilitadas delegan a `logcore_logger_log` con el nivel correcto | unit | RF-016 | Pendiente | `macros`. |
-| Macros devuelven `LogStatus` | unit | RF-016 | Pendiente | `macros`. |
-| Argumentos evaluados una sola vez cuando están habilitadas | unit | RF-016 | Pendiente | contador de efectos secundarios. |
-| Macro deshabilitada no evalúa argumentos y devuelve `LOG_STATUS_OK` | unit | RF-016 | Pendiente | compilar con `-DLOGCORE_DISABLE_*`. |
+| Macros habilitadas delegan a `logcore_logger_log_simple` con el nivel correcto | unit | RF-016 | Pasando | `macros` (`LOGCORE_INFO`). |
+| Macros devuelven `LogStatus` | unit | RF-016 | Pasando | `macros`. |
+| Argumentos evaluados una sola vez cuando están habilitadas | unit | RF-016 | Pasando | contador de efectos secundarios (`macros`). |
+| Macro deshabilitada no evalúa argumentos y devuelve `LOG_STATUS_OK` | unit | RF-016 | Pasando | `macros_disabled` compilado con `-DLOGCORE_DISABLE_INFO`. |
