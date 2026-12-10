@@ -34,7 +34,7 @@ Referencian los contratos normativos de la especificación; no los reemplazan.
 | Sincronización global de ConsoleSink | Cubierto (pendiente de PR) | rama `test/rnf-015-console-sink-sync` (test local en verde; PR pendiente) |
 | Reservas concurrentes de rutas FileSink | Cubierto | PR #41 (`203f931`) |
 | Ausencia de intercalación entre registros de instancias de ConsoleSink que usen la sincronización interna de LogCore | Cubierto (pendiente de PR) | rama `test/rnf-015-console-sink-sync` (test local en verde; PR pendiente) |
-| Protocolos de adquisición/espera/liberación del mutex y transiciones de ciclo de vida/admission gate | Cubierto (pendiente de PR) | rama `test/rnf-015-mutex-protocol-lifecycle` (test local en verde; PR pendiente; ventana DESTROYING/admission gate requiere inyección de mutex instrumentado) |
+| Protocolos de adquisición/espera/liberación del mutex y transiciones de ciclo de vida/admission gate | Cubierto (pendiente de PR) | rama `test/rnf-015-destroy-window` (test local en verde; PR pendiente; la espera interrumpible del mutex sigue pendiente, requiere inyección de mutex instrumentado) |
 
 ## Cobertura de test
 
@@ -48,6 +48,7 @@ Referencian los contratos normativos de la especificación; no los reemplazan.
 | Sincronización global de ConsoleSink (2 loggers x 2 hilos x 200 mensajes, salida capturada) | concurrency/unit | RNF-015 | Pasando (local) | Mismo binario CTest; salida validada: 800 records, una etiqueta `[INFO]` por línea, sin intercalación. |
 | Ciclo de vida/destroy y operaciones con `Logger` NULL (2 casos) | concurrency/unit | RNF-015 | Pasando (local) | Mismo binario CTest; `is_active`, puntero NULL tras destroy, operaciones con NULL devuelven `INVALID_ARGUMENT`. |
 | Operaciones mixtas concurrentes sobre el mismo logger (log + cambios de nivel, 2 hilos x 200 mensajes) | concurrency/unit | RNF-015 | Pasando (local) | Mismo binario CTest; conteos coherentes (400 registros, sink recibe los OK). |
+| Ventana DESTROYING durante destroy bloqueado por callback de sink | concurrency/unit | RNF-015 | Pasando (local) | Mismo binario CTest; set_level/get_level/add_sink NOT_APPLICABLE, log LOG_RESULT_INVALID_STATE. |
 
 ## Consideraciones
 
