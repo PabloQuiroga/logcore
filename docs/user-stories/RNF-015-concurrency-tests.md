@@ -31,9 +31,9 @@ Referencian los contratos normativos de la especificación; no los reemplazan.
 | Cambios concurrentes de niveles | Cubierto | PR #40 (`684d113`) |
 | Incorporación concurrente de Sinks | Cubierto | PR #42 (`aa34bcd`) |
 | Loggers independientes | Cubierto (pendiente de PR) | rama `test/rnf-015-independent-loggers` (test local en verde; PR pendiente) |
-| Sincronización global de ConsoleSink | Pendiente | — |
+| Sincronización global de ConsoleSink | Cubierto (pendiente de PR) | rama `test/rnf-015-console-sink-sync` (test local en verde; PR pendiente) |
 | Reservas concurrentes de rutas FileSink | Cubierto | PR #41 (`203f931`) |
-| Ausencia de intercalación entre registros de instancias de ConsoleSink que usen la sincronización interna de LogCore | Pendiente | — |
+| Ausencia de intercalación entre registros de instancias de ConsoleSink que usen la sincronización interna de LogCore | Cubierto (pendiente de PR) | rama `test/rnf-015-console-sink-sync` (test local en verde; PR pendiente) |
 | Protocolos de adquisición/espera/liberación del mutex y transiciones de ciclo de vida/admission gate | Pendiente | — |
 
 ## Cobertura de test
@@ -45,6 +45,7 @@ Referencian los contratos normativos de la especificación; no los reemplazan.
 | Reserva concurrente de misma ruta FileSink | concurrency/unit | RNF-015 | Pasando | Mismo binario CTest; 1 OK, resto `NOT_APPLICABLE`, reserva liberada. |
 | `add_sink` concurrente de sinks distintos sobre el mismo logger | concurrency/unit | RNF-015 | Pasando | Mismo binario CTest; ownership transferido, count correcto, dispatch a todos (PR #42). |
 | Loggers independientes en paralelo (2 loggers, 2 hilos por logger, 200 mensajes por hilo) | concurrency/unit | RNF-015 | Pasando (local) | Mismo binario CTest; aislamiento verificado por contadores por logger. |
+| Sincronización global de ConsoleSink (2 loggers x 2 hilos x 200 mensajes, salida capturada) | concurrency/unit | RNF-015 | Pasando (local) | Mismo binario CTest; salida validada: 800 records, una etiqueta `[INFO]` por línea, sin intercalación. |
 
 ## Consideraciones
 
