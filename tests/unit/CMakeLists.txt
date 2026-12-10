@@ -120,3 +120,17 @@ target_include_directories(logcore_unit_message_size PRIVATE ${CMAKE_CURRENT_SOU
 
 add_test(NAME message_size COMMAND logcore_unit_message_size)
 set_tests_properties(message_size PROPERTIES LABELS "unit;RF-012")
+
+add_executable(logcore_unit_macros test_macros.c)
+target_link_libraries(logcore_unit_macros PRIVATE unity LogCore::LogCore logcore_test_support)
+target_include_directories(logcore_unit_macros PRIVATE ${CMAKE_CURRENT_SOURCE_DIR}/../../src)
+
+add_test(NAME macros COMMAND logcore_unit_macros)
+set_tests_properties(macros PROPERTIES LABELS "unit;RF-016")
+
+add_executable(logcore_unit_macros_disabled test_macros_disabled.c)
+target_link_libraries(logcore_unit_macros_disabled PRIVATE unity LogCore::LogCore)
+target_compile_definitions(logcore_unit_macros_disabled PRIVATE LOGCORE_DISABLE_INFO)
+
+add_test(NAME macros_disabled COMMAND logcore_unit_macros_disabled)
+set_tests_properties(macros_disabled PROPERTIES LABELS "unit;RF-016")
