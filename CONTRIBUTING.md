@@ -29,6 +29,12 @@ Las contribuciones deben:
 - Integrar cambios mediante Pull Requests; `main` y `develop` están protegidas contra pushes directos (§19.1).
 - Actualizar documentación, ADR, trazabilidad y ejemplos cuando el cambio lo requiera.
 
+## Releases
+
+- Las releases siguen `docs/specification.md` §14 y §19.1.
+- El workflow `.github/workflows/release.yml` se dispara por tag `v*` (o `workflow_dispatch` con `tag`) y genera un GitHub Release en borrador con artefactos y `SHA256SUMS.txt`.
+- La publicación del release es manual.
+
 ## Seguridad
 
 No reportar vulnerabilidades en issues públicos. Usar el canal definido en `SECURITY.md`.
