@@ -134,3 +134,10 @@ target_compile_definitions(logcore_unit_macros_disabled PRIVATE LOGCORE_DISABLE_
 
 add_test(NAME macros_disabled COMMAND logcore_unit_macros_disabled)
 set_tests_properties(macros_disabled PROPERTIES LABELS "unit;RF-016")
+
+add_executable(logcore_unit_concurrency_logger_log test_concurrency.c)
+target_link_libraries(logcore_unit_concurrency_logger_log PRIVATE unity LogCore::LogCore logcore_test_support)
+target_include_directories(logcore_unit_concurrency_logger_log PRIVATE ${CMAKE_CURRENT_SOURCE_DIR}/../../src)
+
+add_test(NAME concurrency_logger_log COMMAND logcore_unit_concurrency_logger_log)
+set_tests_properties(concurrency_logger_log PROPERTIES LABELS "unit;concurrency;RNF-015")
