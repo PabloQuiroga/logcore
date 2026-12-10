@@ -2,7 +2,7 @@
 
 Biblioteca de logging en ISO C17, liviana, modular y reutilizable.
 
-> **Estado del proyecto:** pre-MVP. La especificación v1.0 está aprobada como baseline; la implementación de la biblioteca aún no ha comenzado.
+> **Estado del proyecto:** en desarrollo (pre-release). La especificación v1.0 está aprobada como baseline. Los RF-001 a RF-016 están implementados con cobertura de pruebas y CI (ver `docs/traceability.md`); el MVP no se considera terminado hasta cumplir `docs/specification.md` §20.2 y §22.
 
 ## Objetivo
 
@@ -33,7 +33,7 @@ Quedan fuera del MVP inicial: logging asíncrono, rotación automática de archi
 
 ## Estado actual del repositorio
 
-Actualmente el repositorio contiene documentación base y especificación; no incluye implementación de la biblioteca, headers públicos, sistema de build, pruebas automatizadas, CI ni ejemplos ejecutables.
+El repositorio contiene la especificación y documentación de diseño/trazabilidad, headers públicos (`include/logcore/`), implementación (`src/`), pruebas (`tests/`), build CMake y CI en GitHub Actions. Aún no incluye ejemplos ejecutables ni una release publicada.
 
 ## Documentación
 
