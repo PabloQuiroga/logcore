@@ -739,6 +739,174 @@ static void test_concurrent_console_sinks_no_interleaved_records(void) {
     remove(CONSOLE_CAPTURE_PATH);
 }
 
+#define MIXED_THREADS 2
+#define MIXED_MSGS_PER_THREAD 200
+#define MIXED_TOGGLES 600
+
+typedef struct {
+    Logger *logger;
+    logcore_atomic_int_t failures;
+} MixedSetter;
+
+#if defined(_WIN32)
+static DWORD WINAPI mixed_set_worker(void *arg) {
+    MixedSetter *w = (MixedSetter *)arg;
+    for (int i = 0; i < MIXED_TOGGLES; i++) {
+        const LogLevel level = (i % 2 == 0) ? LOG_LEVEL_TRACE : LOG_LEVEL_INFO;
+        if (logcore_logger_set_level(w->logger, level) != LOG_STATUS_OK) {
+            logcore_atomic_int_fetch_add(&w->failures, 1);
+            break;
+        }
+    }
+    return 0;
+}
+#else
+static void *mixed_set_worker(void *arg) {
+    MixedSetter *w = (MixedSetter *)arg;
+    for (int i = 0; i < MIXED_TOGGLES; i++) {
+        const LogLevel level = (i % 2 == 0) ? LOG_LEVEL_TRACE : LOG_LEVEL_INFO;
+        if (logcore_logger_set_level(w->logger, level) != LOG_STATUS_OK) {
+            logcore_atomic_int_fetch_add(&w->failures, 1);
+            break;
+        }
+    }
+    return NULL;
+}
+#endif
+
+typedef struct {
+    Logger *logger;
+    logcore_atomic_int_t failures;
+    logcore_atomic_int_t invalid_level;
+} MixedGetter;
+
+#if defined(_WIN32)
+static DWORD WINAPI mixed_get_worker(void *arg) {
+    MixedGetter *w = (MixedGetter *)arg;
+    for (int i = 0; i < MIXED_TOGGLES; i++) {
+        LogLevel level = LOG_LEVEL_INFO;
+        if (logcore_logger_get_level(w->logger, &level) != LOG_STATUS_OK) {
+            logcore_atomic_int_fetch_add(&w->failures, 1);
+            break;
+        }
+        if (level < LOG_LEVEL_TRACE || level > LOG_LEVEL_FATAL) {
+            logcore_atomic_int_fetch_add(&w->invalid_level, 1);
+            break;
+        }
+    }
+    return 0;
+}
+#else
+static void *mixed_get_worker(void *arg) {
+    MixedGetter *w = (MixedGetter *)arg;
+    for (int i = 0; i < MIXED_TOGGLES; i++) {
+        LogLevel level = LOG_LEVEL_INFO;
+        if (logcore_logger_get_level(w->logger, &level) != LOG_STATUS_OK) {
+            logcore_atomic_int_fetch_add(&w->failures, 1);
+            break;
+        }
+        if (level < LOG_LEVEL_TRACE || level > LOG_LEVEL_FATAL) {
+            logcore_atomic_int_fetch_add(&w->invalid_level, 1);
+            break;
+        }
+    }
+    return NULL;
+}
+#endif
+
+static void test_logger_lifecycle_states_and_operations_after_destroy(void) {
+    set_fixed_time();
+    Logger *logger = NULL;
+    bool is_active = false;
+    TEST_ASSERT_EQUAL_INT(LOG_STATUS_OK, logcore_logger_create(&logger));
+    TEST_ASSERT_EQUAL_INT(LOG_STATUS_OK, logcore_logger_is_active(logger, &is_active));
+    TEST_ASSERT_TRUE_MESSAGE(is_active, "new logger must be active");
+    TEST_ASSERT_EQUAL_INT(LOG_STATUS_OK, logcore_logger_destroy(&logger));
+    TEST_ASSERT_NULL_MESSAGE(logger, "destroy must clear the logger pointer");
+
+    LogResult result = LOG_RESULT_NOT_EXECUTED;
+    TEST_ASSERT_EQUAL_INT(LOG_STATUS_INVALID_ARGUMENT, logcore_logger_log(NULL, LOG_LEVEL_INFO, &result, NULL, "after-destroy"));
+    LogLevel level = LOG_LEVEL_INFO;
+    TEST_ASSERT_EQUAL_INT(LOG_STATUS_INVALID_ARGUMENT, logcore_logger_set_level(NULL, LOG_LEVEL_INFO));
+    TEST_ASSERT_EQUAL_INT(LOG_STATUS_INVALID_ARGUMENT, logcore_logger_get_level(NULL, &level));
+    bool active = false;
+    TEST_ASSERT_EQUAL_INT(LOG_STATUS_INVALID_ARGUMENT, logcore_logger_is_active(NULL, &active));
+    Sink *sink = NULL;
+    TEST_ASSERT_EQUAL_INT(LOG_STATUS_INVALID_ARGUMENT, logcore_logger_add_sink(NULL, &sink));
+    TEST_ASSERT_EQUAL_INT(LOG_STATUS_INVALID_ARGUMENT, logcore_logger_destroy(NULL));
+}
+
+static void test_concurrent_mixed_operations_on_same_logger(void) {
+    set_fixed_time();
+    Logger *logger = NULL;
+    Sink *sink = NULL;
+    CountSink cs;
+    logcore_atomic_int_init(&cs.write_calls, 0);
+    logcore_atomic_int_init(&cs.malformed, 0);
+
+    TEST_ASSERT_EQUAL_INT(LOG_STATUS_OK, logcore_logger_create(&logger));
+    TEST_ASSERT_EQUAL_INT(LOG_STATUS_OK, logcore_custom_sink_create(count_write, NULL, NULL, &cs, &sink));
+    TEST_ASSERT_EQUAL_INT(LOG_STATUS_OK, logcore_logger_add_sink(logger, &sink));
+    TEST_ASSERT_EQUAL_INT(LOG_STATUS_OK, logcore_logger_set_level(logger, LOG_LEVEL_TRACE));
+
+    LogWorker workers[MIXED_THREADS];
+    for (int i = 0; i < MIXED_THREADS; i++) {
+        workers[i].logger = logger;
+        workers[i].thread_index = i;
+        logcore_atomic_int_init(&workers[i].failures, 0);
+        logcore_atomic_int_init(&workers[i].last_status, (int)(((LOG_RESULT_OK & 0xFFFF) << 16) | (LOG_STATUS_OK & 0xFFFF)));
+    }
+    MixedSetter setter = {logger, 0};
+    logcore_atomic_int_init(&setter.failures, 0);
+    MixedGetter getter = {logger, 0, 0};
+    logcore_atomic_int_init(&getter.failures, 0);
+    logcore_atomic_int_init(&getter.invalid_level, 0);
+
+#if defined(_WIN32)
+    HANDLE threads[MIXED_THREADS + 2];
+    for (int i = 0; i < MIXED_THREADS; i++) {
+        threads[i] = CreateThread(NULL, 0, log_worker, &workers[i], 0, NULL);
+        TEST_ASSERT_NOT_NULL(threads[i]);
+    }
+    threads[MIXED_THREADS] = CreateThread(NULL, 0, mixed_set_worker, &setter, 0, NULL);
+    TEST_ASSERT_NOT_NULL(threads[MIXED_THREADS]);
+    threads[MIXED_THREADS + 1] = CreateThread(NULL, 0, mixed_get_worker, &getter, 0, NULL);
+    TEST_ASSERT_NOT_NULL(threads[MIXED_THREADS + 1]);
+    for (int i = 0; i < MIXED_THREADS + 2; i++) {
+        TEST_ASSERT_EQUAL_UINT(WAIT_OBJECT_0, (unsigned int)WaitForSingleObject(threads[i], INFINITE));
+        TEST_ASSERT_TRUE(CloseHandle(threads[i]));
+    }
+#else
+    pthread_t threads[MIXED_THREADS + 2];
+    for (int i = 0; i < MIXED_THREADS; i++) {
+        TEST_ASSERT_EQUAL_INT(0, pthread_create(&threads[i], NULL, log_worker, &workers[i]));
+    }
+    TEST_ASSERT_EQUAL_INT(0, pthread_create(&threads[MIXED_THREADS], NULL, mixed_set_worker, &setter));
+    TEST_ASSERT_EQUAL_INT(0, pthread_create(&threads[MIXED_THREADS + 1], NULL, mixed_get_worker, &getter));
+    for (int i = 0; i < MIXED_THREADS + 2; i++) {
+        TEST_ASSERT_EQUAL_INT(0, pthread_join(threads[i], NULL));
+    }
+#endif
+
+    for (int i = 0; i < MIXED_THREADS; i++) {
+        const int packed = logcore_atomic_int_load(&workers[i].last_status);
+        const int st = packed & 0xFFFF;
+        const int res = (packed >> 16) & 0xFFFF;
+        TEST_ASSERT_EQUAL_INT_MESSAGE(0, logcore_atomic_int_load(&workers[i].failures), "mixed worker failed");
+        TEST_ASSERT_EQUAL_INT_MESSAGE((int)LOG_STATUS_OK, st, "mixed worker status");
+        TEST_ASSERT_EQUAL_INT_MESSAGE((int)LOG_RESULT_OK, res, "mixed worker result");
+    }
+    TEST_ASSERT_EQUAL_INT_MESSAGE(0, logcore_atomic_int_load(&setter.failures), "mixed setter failed");
+    TEST_ASSERT_EQUAL_INT_MESSAGE(0, logcore_atomic_int_load(&getter.failures), "mixed getter failed");
+    TEST_ASSERT_EQUAL_INT_MESSAGE(0, logcore_atomic_int_load(&getter.invalid_level), "mixed getter observed invalid level");
+
+    int expected_records = MIXED_THREADS * MIXED_MSGS_PER_THREAD;
+    TEST_ASSERT_EQUAL_INT_MESSAGE(0, logcore_atomic_int_load(&cs.malformed), "sink saw malformed record");
+    TEST_ASSERT_EQUAL_INT_MESSAGE(expected_records, logcore_atomic_int_load(&cs.write_calls), "sink write count mismatch");
+
+    TEST_ASSERT_EQUAL_INT(LOG_STATUS_OK, logcore_logger_destroy(&logger));
+}
+
 int main(void) {
     UNITY_BEGIN();
     RUN_TEST(test_concurrent_log_same_logger_no_lost_or_corrupted_records);
@@ -747,5 +915,7 @@ int main(void) {
     RUN_TEST(test_concurrent_add_sinks_same_logger);
     RUN_TEST(test_concurrent_independent_loggers_isolated);
     RUN_TEST(test_concurrent_console_sinks_no_interleaved_records);
+    RUN_TEST(test_logger_lifecycle_states_and_operations_after_destroy);
+    RUN_TEST(test_concurrent_mixed_operations_on_same_logger);
     return UNITY_END();
 }
