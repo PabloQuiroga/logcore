@@ -14,8 +14,12 @@
     #define WIN32_LEAN_AND_MEAN
   #endif
   #include <windows.h>
+  #include <io.h>
+  #include <fcntl.h>
 #else
   #include <pthread.h>
+  #include <unistd.h>
+  #include <fcntl.h>
 #endif
 
 /* RNF-015 — concurrent logging on the same Logger. */
@@ -621,6 +625,120 @@ static void test_concurrent_independent_loggers_isolated(void) {
     }
 }
 
+#define CONSOLE_CAPTURE_PATH "logcore_rnf015_console_capture.tmp"
+
+static int count_occurrences(const char *haystack, const char *needle) {
+    int count = 0;
+    const char *p = haystack;
+    while ((p = strstr(p, needle)) != NULL) {
+        count++;
+        p += strlen(needle);
+    }
+    return count;
+}
+
+static void test_concurrent_console_sinks_no_interleaved_records(void) {
+    set_fixed_time();
+
+    Logger *loggers[INDEP_LOGGERS];
+    Sink *console_sinks[INDEP_LOGGERS];
+    for (int i = 0; i < INDEP_LOGGERS; i++) {
+        loggers[i] = NULL;
+        console_sinks[i] = NULL;
+        TEST_ASSERT_EQUAL_INT(LOG_STATUS_OK, logcore_logger_create(&loggers[i]));
+        TEST_ASSERT_EQUAL_INT(LOG_STATUS_OK, logcore_console_sink_create(&console_sinks[i]));
+        TEST_ASSERT_NOT_NULL_MESSAGE(console_sinks[i], "console sink must be created");
+        TEST_ASSERT_EQUAL_INT(LOG_STATUS_OK, logcore_logger_add_sink(loggers[i], &console_sinks[i]));
+    }
+
+    /* Redirect stdout (fd 1) to a capture file to observe console sink output. */
+    remove(CONSOLE_CAPTURE_PATH);
+    fflush(stdout);
+#if defined(_WIN32)
+    int saved_stdout = _dup(1);
+    int capture_fd = _open(CONSOLE_CAPTURE_PATH, O_WRONLY | O_CREAT | O_TRUNC, 0644);
+    TEST_ASSERT_TRUE(capture_fd >= 0);
+    TEST_ASSERT_TRUE(_dup2(capture_fd, 1) >= 0);
+#else
+    int saved_stdout = dup(1);
+    int capture_fd = open(CONSOLE_CAPTURE_PATH, O_WRONLY | O_CREAT | O_TRUNC, 0644);
+    TEST_ASSERT_TRUE(capture_fd >= 0);
+    TEST_ASSERT_TRUE(dup2(capture_fd, 1) >= 0);
+#endif
+
+    LogWorker workers[INDEP_LOGGERS * INDEP_THREADS_PER_LOGGER];
+    for (int l = 0; l < INDEP_LOGGERS; l++) {
+        for (int t = 0; t < INDEP_THREADS_PER_LOGGER; t++) {
+            const int idx = (l * INDEP_THREADS_PER_LOGGER) + t;
+            workers[idx].logger = loggers[l];
+            workers[idx].thread_index = (l * 10) + t;
+            logcore_atomic_int_init(&workers[idx].failures, 0);
+            logcore_atomic_int_init(&workers[idx].last_status, (int)(((LOG_RESULT_OK & 0xFFFF) << 16) | (LOG_STATUS_OK & 0xFFFF)));
+        }
+    }
+
+#if defined(_WIN32)
+    HANDLE threads[INDEP_LOGGERS * INDEP_THREADS_PER_LOGGER];
+    for (int i = 0; i < INDEP_LOGGERS * INDEP_THREADS_PER_LOGGER; i++) {
+        threads[i] = CreateThread(NULL, 0, log_worker, &workers[i], 0, NULL);
+        TEST_ASSERT_NOT_NULL(threads[i]);
+    }
+    for (int i = 0; i < INDEP_LOGGERS * INDEP_THREADS_PER_LOGGER; i++) {
+        TEST_ASSERT_EQUAL_UINT(WAIT_OBJECT_0, (unsigned int)WaitForSingleObject(threads[i], INFINITE));
+        TEST_ASSERT_TRUE(CloseHandle(threads[i]));
+    }
+#else
+    pthread_t threads[INDEP_LOGGERS * INDEP_THREADS_PER_LOGGER];
+    for (int i = 0; i < INDEP_LOGGERS * INDEP_THREADS_PER_LOGGER; i++) {
+        TEST_ASSERT_EQUAL_INT(0, pthread_create(&threads[i], NULL, log_worker, &workers[i]));
+    }
+    for (int i = 0; i < INDEP_LOGGERS * INDEP_THREADS_PER_LOGGER; i++) {
+        TEST_ASSERT_EQUAL_INT(0, pthread_join(threads[i], NULL));
+    }
+#endif
+
+    for (int i = 0; i < INDEP_LOGGERS * INDEP_THREADS_PER_LOGGER; i++) {
+        const int packed = logcore_atomic_int_load(&workers[i].last_status);
+        const int st = packed & 0xFFFF;
+        const int res = (packed >> 16) & 0xFFFF;
+        TEST_ASSERT_EQUAL_INT_MESSAGE(0, logcore_atomic_int_load(&workers[i].failures), "console sink worker failed");
+        TEST_ASSERT_EQUAL_INT_MESSAGE((int)LOG_STATUS_OK, st, "console sink worker status");
+        TEST_ASSERT_EQUAL_INT_MESSAGE((int)LOG_RESULT_OK, res, "console sink worker result");
+    }
+
+    /* Flush the capture stream to the file and restore stdout. */
+    fflush(stdout);
+#if defined(_WIN32)
+    TEST_ASSERT_TRUE(_dup2(saved_stdout, 1) >= 0);
+    _close(capture_fd);
+    _close(saved_stdout);
+#else
+    dup2(saved_stdout, 1);
+    close(capture_fd);
+    close(saved_stdout);
+#endif
+
+    for (int i = 0; i < INDEP_LOGGERS; i++) {
+        TEST_ASSERT_EQUAL_INT(LOG_STATUS_OK, logcore_logger_destroy(&loggers[i]));
+    }
+
+    FILE *capture = fopen(CONSOLE_CAPTURE_PATH, "r");
+    TEST_ASSERT_NOT_NULL_MESSAGE(capture, "console capture file must exist");
+    if (capture != NULL) {
+        char line[256];
+        int count = 0;
+        while (fgets(line, sizeof(line), capture) != NULL) {
+            count++;
+            size_t len = strlen(line);
+            TEST_ASSERT_TRUE_MESSAGE(len > 0U && line[len - 1U] == '\n', "record line must end with newline");
+            TEST_ASSERT_EQUAL_INT_MESSAGE(1, count_occurrences(line, " [INFO] "), "record line must contain exactly one INFO tag");
+        }
+        TEST_ASSERT_EQUAL_INT_MESSAGE(INDEP_LOGGERS * INDEP_THREADS_PER_LOGGER * CONC_MSGS_PER_THREAD, count, "unexpected number of records in captured console output");
+        fclose(capture);
+    }
+    remove(CONSOLE_CAPTURE_PATH);
+}
+
 int main(void) {
     UNITY_BEGIN();
     RUN_TEST(test_concurrent_log_same_logger_no_lost_or_corrupted_records);
@@ -628,5 +746,6 @@ int main(void) {
     RUN_TEST(test_concurrent_file_sink_reserve_same_path);
     RUN_TEST(test_concurrent_add_sinks_same_logger);
     RUN_TEST(test_concurrent_independent_loggers_isolated);
+    RUN_TEST(test_concurrent_console_sinks_no_interleaved_records);
     return UNITY_END();
 }
