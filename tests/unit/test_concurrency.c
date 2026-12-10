@@ -161,8 +161,209 @@ static void test_concurrent_log_same_logger_no_lost_or_corrupted_records(void) {
     TEST_ASSERT_EQUAL_INT(LOG_STATUS_OK, logcore_logger_destroy(&logger));
 }
 
+#define LEVEL_THREADS 2
+#define LEVEL_MSGS_PER_THREAD 300
+#define LEVEL_TOGGLES 600
+
+typedef struct {
+    Logger *logger;
+    int thread_index;
+    logcore_atomic_int_t failures;
+    logcore_atomic_int_t last_status;
+    logcore_atomic_int_t ok_count;
+    logcore_atomic_int_t filtered_count;
+} LevelLogWorker;
+
+typedef struct {
+    Logger *logger;
+    logcore_atomic_int_t failures;
+} LevelSetter;
+
+typedef struct {
+    Logger *logger;
+    logcore_atomic_int_t failures;
+    logcore_atomic_int_t invalid_level;
+} LevelGetter;
+
+#if defined(_WIN32)
+static DWORD WINAPI level_log_worker(void *arg) {
+    LevelLogWorker *w = (LevelLogWorker *)arg;
+    for (int i = 0; i < LEVEL_MSGS_PER_THREAD; i++) {
+        LogResult result = LOG_RESULT_NOT_EXECUTED;
+        const LogStatus st = logcore_logger_log(w->logger, LOG_LEVEL_INFO, &result, NULL,
+                                                "lvl-%d-%d", w->thread_index, i);
+        if (st != LOG_STATUS_OK || (result != LOG_RESULT_OK && result != LOG_RESULT_FILTERED)) {
+            logcore_atomic_int_store(&w->last_status, (int)((result << 16) | (st & 0xFFFF)));
+            logcore_atomic_int_fetch_add(&w->failures, 1);
+            break;
+        }
+        if (result == LOG_RESULT_OK) {
+            logcore_atomic_int_fetch_add(&w->ok_count, 1);
+        } else {
+            logcore_atomic_int_fetch_add(&w->filtered_count, 1);
+        }
+    }
+    return 0;
+}
+
+static DWORD WINAPI level_set_worker(void *arg) {
+    LevelSetter *w = (LevelSetter *)arg;
+    for (int i = 0; i < LEVEL_TOGGLES; i++) {
+        const LogLevel level = (i % 2 == 0) ? LOG_LEVEL_TRACE : LOG_LEVEL_FATAL;
+        if (logcore_logger_set_level(w->logger, level) != LOG_STATUS_OK) {
+            logcore_atomic_int_fetch_add(&w->failures, 1);
+            break;
+        }
+    }
+    return 0;
+}
+
+static DWORD WINAPI level_get_worker(void *arg) {
+    LevelGetter *w = (LevelGetter *)arg;
+    for (int i = 0; i < LEVEL_TOGGLES; i++) {
+        LogLevel level = LOG_LEVEL_INFO;
+        if (logcore_logger_get_level(w->logger, &level) != LOG_STATUS_OK) {
+            logcore_atomic_int_fetch_add(&w->failures, 1);
+            break;
+        }
+        if (level < LOG_LEVEL_TRACE || level > LOG_LEVEL_FATAL) {
+            logcore_atomic_int_fetch_add(&w->invalid_level, 1);
+            break;
+        }
+    }
+    return 0;
+}
+#else
+static void *level_log_worker(void *arg) {
+    LevelLogWorker *w = (LevelLogWorker *)arg;
+    for (int i = 0; i < LEVEL_MSGS_PER_THREAD; i++) {
+        LogResult result = LOG_RESULT_NOT_EXECUTED;
+        const LogStatus st = logcore_logger_log(w->logger, LOG_LEVEL_INFO, &result, NULL,
+                                                "lvl-%d-%d", w->thread_index, i);
+        if (st != LOG_STATUS_OK || (result != LOG_RESULT_OK && result != LOG_RESULT_FILTERED)) {
+            logcore_atomic_int_store(&w->last_status, (int)((result << 16) | (st & 0xFFFF)));
+            logcore_atomic_int_fetch_add(&w->failures, 1);
+            break;
+        }
+        if (result == LOG_RESULT_OK) {
+            logcore_atomic_int_fetch_add(&w->ok_count, 1);
+        } else {
+            logcore_atomic_int_fetch_add(&w->filtered_count, 1);
+        }
+    }
+    return NULL;
+}
+
+static void *level_set_worker(void *arg) {
+    LevelSetter *w = (LevelSetter *)arg;
+    for (int i = 0; i < LEVEL_TOGGLES; i++) {
+        const LogLevel level = (i % 2 == 0) ? LOG_LEVEL_TRACE : LOG_LEVEL_FATAL;
+        if (logcore_logger_set_level(w->logger, level) != LOG_STATUS_OK) {
+            logcore_atomic_int_fetch_add(&w->failures, 1);
+            break;
+        }
+    }
+    return NULL;
+}
+
+static void *level_get_worker(void *arg) {
+    LevelGetter *w = (LevelGetter *)arg;
+    for (int i = 0; i < LEVEL_TOGGLES; i++) {
+        LogLevel level = LOG_LEVEL_INFO;
+        if (logcore_logger_get_level(w->logger, &level) != LOG_STATUS_OK) {
+            logcore_atomic_int_fetch_add(&w->failures, 1);
+            break;
+        }
+        if (level < LOG_LEVEL_TRACE || level > LOG_LEVEL_FATAL) {
+            logcore_atomic_int_fetch_add(&w->invalid_level, 1);
+            break;
+        }
+    }
+    return NULL;
+}
+#endif
+
+static void test_concurrent_set_level_while_logging(void) {
+    set_fixed_time();
+    Logger *logger = NULL;
+    Sink *sink = NULL;
+    CountSink cs;
+    logcore_atomic_int_init(&cs.write_calls, 0);
+    logcore_atomic_int_init(&cs.malformed, 0);
+
+    TEST_ASSERT_EQUAL_INT(LOG_STATUS_OK, logcore_logger_create(&logger));
+    TEST_ASSERT_EQUAL_INT(LOG_STATUS_OK, logcore_custom_sink_create(count_write, NULL, NULL, &cs, &sink));
+    TEST_ASSERT_EQUAL_INT(LOG_STATUS_OK, logcore_logger_add_sink(logger, &sink));
+    TEST_ASSERT_EQUAL_INT(LOG_STATUS_OK, logcore_logger_set_level(logger, LOG_LEVEL_TRACE));
+
+    LevelLogWorker loggers[LEVEL_THREADS];
+    for (int i = 0; i < LEVEL_THREADS; i++) {
+        loggers[i].logger = logger;
+        loggers[i].thread_index = i;
+        logcore_atomic_int_init(&loggers[i].failures, 0);
+        logcore_atomic_int_init(&loggers[i].last_status, (int)(((LOG_RESULT_OK & 0xFFFF) << 16) | (LOG_STATUS_OK & 0xFFFF)));
+        logcore_atomic_int_init(&loggers[i].ok_count, 0);
+        logcore_atomic_int_init(&loggers[i].filtered_count, 0);
+    }
+    LevelSetter setter = {0};
+    setter.logger = logger;
+    logcore_atomic_int_init(&setter.failures, 0);
+    LevelGetter getter = {0};
+    getter.logger = logger;
+    logcore_atomic_int_init(&getter.failures, 0);
+    logcore_atomic_int_init(&getter.invalid_level, 0);
+
+#if defined(_WIN32)
+    HANDLE threads[LEVEL_THREADS + 2];
+    for (int i = 0; i < LEVEL_THREADS; i++) {
+        threads[i] = CreateThread(NULL, 0, level_log_worker, &loggers[i], 0, NULL);
+        TEST_ASSERT_NOT_NULL(threads[i]);
+    }
+    threads[LEVEL_THREADS] = CreateThread(NULL, 0, level_set_worker, &setter, 0, NULL);
+    TEST_ASSERT_NOT_NULL(threads[LEVEL_THREADS]);
+    threads[LEVEL_THREADS + 1] = CreateThread(NULL, 0, level_get_worker, &getter, 0, NULL);
+    TEST_ASSERT_NOT_NULL(threads[LEVEL_THREADS + 1]);
+    for (int i = 0; i < LEVEL_THREADS + 2; i++) {
+        TEST_ASSERT_EQUAL_UINT(WAIT_OBJECT_0, (unsigned int)WaitForSingleObject(threads[i], INFINITE));
+        TEST_ASSERT_TRUE(CloseHandle(threads[i]));
+    }
+#else
+    pthread_t threads[LEVEL_THREADS + 2];
+    for (int i = 0; i < LEVEL_THREADS; i++) {
+        TEST_ASSERT_EQUAL_INT(0, pthread_create(&threads[i], NULL, level_log_worker, &loggers[i]));
+    }
+    TEST_ASSERT_EQUAL_INT(0, pthread_create(&threads[LEVEL_THREADS], NULL, level_set_worker, &setter));
+    TEST_ASSERT_EQUAL_INT(0, pthread_create(&threads[LEVEL_THREADS + 1], NULL, level_get_worker, &getter));
+    for (int i = 0; i < LEVEL_THREADS + 2; i++) {
+        TEST_ASSERT_EQUAL_INT(0, pthread_join(threads[i], NULL));
+    }
+#endif
+
+    int total_ok = 0;
+    int total_filtered = 0;
+    for (int i = 0; i < LEVEL_THREADS; i++) {
+        const int packed = logcore_atomic_int_load(&loggers[i].last_status);
+        const int st = packed & 0xFFFF;
+        const int res = (packed >> 16) & 0xFFFF;
+        TEST_ASSERT_EQUAL_INT_MESSAGE(0, logcore_atomic_int_load(&loggers[i].failures), "log worker failure");
+        TEST_ASSERT_EQUAL_INT_MESSAGE((int)LOG_STATUS_OK, st, "log worker status");
+        TEST_ASSERT_TRUE_MESSAGE(res == (int)LOG_RESULT_OK || res == (int)LOG_RESULT_FILTERED, "log worker result");
+        total_ok += logcore_atomic_int_load(&loggers[i].ok_count);
+        total_filtered += logcore_atomic_int_load(&loggers[i].filtered_count);
+    }
+    TEST_ASSERT_EQUAL_INT_MESSAGE(0, logcore_atomic_int_load(&setter.failures), "setter failure");
+    TEST_ASSERT_EQUAL_INT_MESSAGE(0, logcore_atomic_int_load(&getter.failures), "getter failure");
+    TEST_ASSERT_EQUAL_INT_MESSAGE(0, logcore_atomic_int_load(&getter.invalid_level), "getter observed invalid level");
+    TEST_ASSERT_EQUAL_INT(0, logcore_atomic_int_load(&cs.malformed));
+    TEST_ASSERT_EQUAL_INT(LEVEL_THREADS * LEVEL_MSGS_PER_THREAD, total_ok + total_filtered);
+    TEST_ASSERT_EQUAL_INT(total_ok, logcore_atomic_int_load(&cs.write_calls));
+
+    TEST_ASSERT_EQUAL_INT(LOG_STATUS_OK, logcore_logger_destroy(&logger));
+}
+
 int main(void) {
     UNITY_BEGIN();
     RUN_TEST(test_concurrent_log_same_logger_no_lost_or_corrupted_records);
+    RUN_TEST(test_concurrent_set_level_while_logging);
     return UNITY_END();
 }
