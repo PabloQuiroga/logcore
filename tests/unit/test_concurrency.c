@@ -907,6 +907,76 @@ static void test_concurrent_mixed_operations_on_same_logger(void) {
     TEST_ASSERT_EQUAL_INT(LOG_STATUS_OK, logcore_logger_destroy(&logger));
 }
 
+static logcore_atomic_int_t g_sink_destroy_entered;
+static logcore_atomic_int_t g_sink_destroy_release;
+
+static void blocking_sink_destroy(void *user_data) {
+    (void)user_data;
+    logcore_atomic_int_store(&g_sink_destroy_entered, 1);
+    while (!logcore_atomic_int_load(&g_sink_destroy_release)) {
+        /* spin until the test releases the destroy callback */
+    }
+}
+
+static int wait_for_flag(const logcore_atomic_int_t *flag) {
+    for (int i = 0; i < 1000000; i++) {
+        if (logcore_atomic_int_load(flag) != 0) {
+            return 1;
+        }
+    }
+    return 0;
+}
+
+#if defined(_WIN32)
+static DWORD WINAPI destroy_thread_main(void *arg) {
+    Logger **logger_arg = (Logger **)arg;
+    (void)logcore_logger_destroy(logger_arg);
+    return 0;
+}
+#else
+static void *destroy_thread_main(void *arg) {
+    Logger **logger_arg = (Logger **)arg;
+    (void)logcore_logger_destroy(logger_arg);
+    return NULL;
+}
+#endif
+
+static void test_logger_destroy_window_rejects_new_operations(void) {
+    set_fixed_time();
+    Logger *logger = NULL;
+    Sink *sink = NULL;
+    Sink *second_sink = NULL;
+
+    logcore_atomic_int_init(&g_sink_destroy_entered, 0);
+    logcore_atomic_int_init(&g_sink_destroy_release, 0);
+
+    TEST_ASSERT_EQUAL_INT(LOG_STATUS_OK, logcore_logger_create(&logger));
+    TEST_ASSERT_EQUAL_INT(LOG_STATUS_OK, logcore_custom_sink_create(count_write, NULL, blocking_sink_destroy, NULL, &sink));
+    TEST_ASSERT_EQUAL_INT(LOG_STATUS_OK, logcore_logger_add_sink(logger, &sink));
+    TEST_ASSERT_EQUAL_INT(LOG_STATUS_OK, logcore_custom_sink_create(count_write, NULL, NULL, NULL, &second_sink));
+
+    pthread_t destroy_threads[1];
+    TEST_ASSERT_EQUAL_INT(0, pthread_create(&destroy_threads[0], NULL, destroy_thread_main, &logger));
+    TEST_ASSERT_EQUAL_INT(1, wait_for_flag(&g_sink_destroy_entered));
+
+    /* The logger is DESTROYING (blocked in the owned sink destroy), so new
+     * operations must be rejected with NOT_APPLICABLE / INVALID_STATE. */
+    LogResult result = LOG_RESULT_NOT_EXECUTED;
+    TEST_ASSERT_EQUAL_INT(LOG_STATUS_OK, logcore_logger_log(logger, LOG_LEVEL_INFO, &result, NULL, "during-destroy"));
+    TEST_ASSERT_EQUAL_INT((int)LOG_RESULT_INVALID_STATE, result);
+    TEST_ASSERT_EQUAL_INT(LOG_STATUS_NOT_APPLICABLE, logcore_logger_set_level(logger, LOG_LEVEL_INFO));
+    LogLevel level = LOG_LEVEL_INFO;
+    TEST_ASSERT_EQUAL_INT(LOG_STATUS_NOT_APPLICABLE, logcore_logger_get_level(logger, &level));
+    TEST_ASSERT_EQUAL_INT(LOG_STATUS_NOT_APPLICABLE, logcore_logger_add_sink(logger, &second_sink));
+
+    logcore_atomic_int_store(&g_sink_destroy_release, 1);
+    for (int i = 0; i < 1; i++) {
+        TEST_ASSERT_EQUAL_INT(0, pthread_join(destroy_threads[i], NULL));
+    }
+    TEST_ASSERT_NULL_MESSAGE(logger, "destroy must clear the logger pointer");
+    TEST_ASSERT_EQUAL_INT(LOG_STATUS_OK, logcore_custom_sink_destroy(&second_sink));
+}
+
 int main(void) {
     UNITY_BEGIN();
     RUN_TEST(test_concurrent_log_same_logger_no_lost_or_corrupted_records);
@@ -917,5 +987,6 @@ int main(void) {
     RUN_TEST(test_concurrent_console_sinks_no_interleaved_records);
     RUN_TEST(test_logger_lifecycle_states_and_operations_after_destroy);
     RUN_TEST(test_concurrent_mixed_operations_on_same_logger);
+    RUN_TEST(test_logger_destroy_window_rejects_new_operations);
     return UNITY_END();
 }
