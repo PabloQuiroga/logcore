@@ -454,10 +454,109 @@ static void test_concurrent_file_sink_reserve_same_path(void) {
     (void)remove(RESERVE_PATH);
 }
 
+#define ADD_SINK_THREADS 8
+#define ADD_SINK_MSGS 10
+
+typedef struct {
+    Logger *logger;
+    CountSink cs;
+    Sink *sink;
+    LogStatus create_status;
+    LogStatus add_status;
+} AddSinkWorker;
+
+#if defined(_WIN32)
+static DWORD WINAPI add_sink_worker(void *arg) {
+    AddSinkWorker *w = (AddSinkWorker *)arg;
+    logcore_atomic_int_init(&w->cs.write_calls, 0);
+    logcore_atomic_int_init(&w->cs.malformed, 0);
+    w->sink = NULL;
+    w->create_status = logcore_custom_sink_create(count_write, NULL, NULL, &w->cs, &w->sink);
+    if (w->create_status != LOG_STATUS_OK) {
+        w->add_status = LOG_STATUS_NOT_APPLICABLE;
+        return 0;
+    }
+    w->add_status = logcore_logger_add_sink(w->logger, &w->sink);
+    return 0;
+}
+#else
+static void *add_sink_worker(void *arg) {
+    AddSinkWorker *w = (AddSinkWorker *)arg;
+    logcore_atomic_int_init(&w->cs.write_calls, 0);
+    logcore_atomic_int_init(&w->cs.malformed, 0);
+    w->sink = NULL;
+    w->create_status = logcore_custom_sink_create(count_write, NULL, NULL, &w->cs, &w->sink);
+    if (w->create_status != LOG_STATUS_OK) {
+        w->add_status = LOG_STATUS_NOT_APPLICABLE;
+        return NULL;
+    }
+    w->add_status = logcore_logger_add_sink(w->logger, &w->sink);
+    return NULL;
+}
+#endif
+
+static void test_concurrent_add_sinks_same_logger(void) {
+    set_fixed_time();
+    Logger *logger = NULL;
+    TEST_ASSERT_EQUAL_INT(LOG_STATUS_OK, logcore_logger_create(&logger));
+
+    AddSinkWorker workers[ADD_SINK_THREADS];
+    for (int i = 0; i < ADD_SINK_THREADS; i++) {
+        workers[i].logger = logger;
+        workers[i].sink = NULL;
+        workers[i].create_status = LOG_STATUS_INTERNAL_ERROR;
+        workers[i].add_status = LOG_STATUS_INTERNAL_ERROR;
+    }
+
+#if defined(_WIN32)
+    HANDLE threads[ADD_SINK_THREADS];
+    for (int i = 0; i < ADD_SINK_THREADS; i++) {
+        threads[i] = CreateThread(NULL, 0, add_sink_worker, &workers[i], 0, NULL);
+        TEST_ASSERT_NOT_NULL(threads[i]);
+    }
+    for (int i = 0; i < ADD_SINK_THREADS; i++) {
+        TEST_ASSERT_EQUAL_UINT(WAIT_OBJECT_0, (unsigned int)WaitForSingleObject(threads[i], INFINITE));
+        TEST_ASSERT_TRUE(CloseHandle(threads[i]));
+    }
+#else
+    pthread_t threads[ADD_SINK_THREADS];
+    for (int i = 0; i < ADD_SINK_THREADS; i++) {
+        TEST_ASSERT_EQUAL_INT(0, pthread_create(&threads[i], NULL, add_sink_worker, &workers[i]));
+    }
+    for (int i = 0; i < ADD_SINK_THREADS; i++) {
+        TEST_ASSERT_EQUAL_INT(0, pthread_join(threads[i], NULL));
+    }
+#endif
+
+    for (int i = 0; i < ADD_SINK_THREADS; i++) {
+        TEST_ASSERT_EQUAL_INT_MESSAGE(LOG_STATUS_OK, workers[i].create_status, "create sink failed");
+        TEST_ASSERT_EQUAL_INT_MESSAGE(LOG_STATUS_OK, workers[i].add_status, "add_sink failed");
+        TEST_ASSERT_NULL_MESSAGE(workers[i].sink, "sink pointer must be NULL after transfer");
+    }
+
+    size_t count = 0;
+    TEST_ASSERT_EQUAL_INT(LOG_STATUS_OK, logcore_logger_get_sink_count(logger, &count));
+    TEST_ASSERT_EQUAL_UINT((unsigned int)ADD_SINK_THREADS, (unsigned int)count);
+
+    for (int i = 0; i < ADD_SINK_MSGS; i++) {
+        LogResult result = LOG_RESULT_NOT_EXECUTED;
+        TEST_ASSERT_EQUAL_INT(LOG_STATUS_OK, logcore_logger_log(logger, LOG_LEVEL_INFO, &result, NULL, "add-%d", i));
+        TEST_ASSERT_EQUAL_INT(LOG_RESULT_OK, result);
+    }
+
+    for (int i = 0; i < ADD_SINK_THREADS; i++) {
+        TEST_ASSERT_EQUAL_INT_MESSAGE(0, logcore_atomic_int_load(&workers[i].cs.malformed), "sink saw malformed record");
+        TEST_ASSERT_EQUAL_INT_MESSAGE(ADD_SINK_MSGS, logcore_atomic_int_load(&workers[i].cs.write_calls), "sink missing writes");
+    }
+
+    TEST_ASSERT_EQUAL_INT(LOG_STATUS_OK, logcore_logger_destroy(&logger));
+}
+
 int main(void) {
     UNITY_BEGIN();
     RUN_TEST(test_concurrent_log_same_logger_no_lost_or_corrupted_records);
     RUN_TEST(test_concurrent_set_level_while_logging);
     RUN_TEST(test_concurrent_file_sink_reserve_same_path);
+    RUN_TEST(test_concurrent_add_sinks_same_logger);
     return UNITY_END();
 }
