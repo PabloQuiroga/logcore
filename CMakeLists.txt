@@ -11,6 +11,7 @@ include(CMakePackageConfigHelpers)
 
 option(BUILD_SHARED_LIBS "Build LogCore as a shared library" OFF)
 option(LOGCORE_BUILD_TESTS "Build LogCore tests" OFF)
+option(LOGCORE_BUILD_BENCHMARKS "Build LogCore benchmarks (not run in CI)" OFF)
 set(LOGCORE_SANITIZERS "" CACHE STRING "Semicolon/comma-separated sanitizers: address, undefined, thread")
 set_property(CACHE LOGCORE_SANITIZERS PROPERTY STRINGS "" "address" "undefined" "address;undefined" "thread")
 option(LOGCORE_ENABLE_COVERAGE "Enable code coverage instrumentation (GCC/Clang)" OFF)
@@ -158,4 +159,8 @@ install(FILES
 if(LOGCORE_BUILD_TESTS)
   enable_testing()
   add_subdirectory(tests)
+endif()
+
+if(LOGCORE_BUILD_BENCHMARKS)
+  add_subdirectory(tests/bench)
 endif()
