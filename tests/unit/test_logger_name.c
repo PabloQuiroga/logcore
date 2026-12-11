@@ -1,5 +1,6 @@
 #include "logcore/logcore.h"
 #include "internal/logcore_test_hooks.h"
+#include "platform/logcore_platform.h"
 #include "unity.h"
 
 #include <stdbool.h>
@@ -218,19 +219,19 @@ static void test_set_name_oom_preserves_previous_name(void) {
 
 typedef struct {
     Logger *logger;
-    volatile int running;
-    volatile int failed;
+    logcore_atomic_int_t running;
+    logcore_atomic_int_t failed;
 } NameWorker;
 
 #if defined(_WIN32)
 static DWORD WINAPI set_name_worker(void *arg) {
     NameWorker *w = (NameWorker *)arg;
     const char *names[] = {"alpha", "beta", "gamma", "delta"};
-    for (int i = 0; w->running != 0; i++) {
+    for (int i = 0; logcore_atomic_int_load(&w->running) != 0; i++) {
         const char *value = (i % 5 == 4) ? NULL : names[i % 4];
         LogStatus st = logcore_logger_set_name(w->logger, value);
         if (st != LOG_STATUS_OK) {
-            w->failed = 1;
+            logcore_atomic_int_store(&w->failed, 1);
             break;
         }
     }
@@ -239,23 +240,23 @@ static DWORD WINAPI set_name_worker(void *arg) {
 
 static DWORD WINAPI read_name_worker(void *arg) {
     NameWorker *w = (NameWorker *)arg;
-    while (w->running != 0) {
+    while (logcore_atomic_int_load(&w->running) != 0) {
         /* get_name returns internal pointer; do not dereference it here because a
          * concurrent set_name may replace/free it after get_name unlocks (RF-004). */
         const char *name = (const char *)(uintptr_t)0x1;
         if (logcore_logger_get_name(w->logger, &name) != LOG_STATUS_OK) {
-            w->failed = 1;
+            logcore_atomic_int_store(&w->failed, 1);
             break;
         }
         char buf[16];
         size_t required = 0;
         LogStatus st = logcore_logger_copy_name(w->logger, buf, sizeof(buf), &required);
         if (st != LOG_STATUS_OK && st != LOG_STATUS_BUFFER_TOO_SMALL) {
-            w->failed = 1;
+            logcore_atomic_int_store(&w->failed, 1);
             break;
         }
         if (st == LOG_STATUS_OK && required > 0 && buf[required - 1] != '\0') {
-            w->failed = 1;
+            logcore_atomic_int_store(&w->failed, 1);
             break;
         }
     }
@@ -265,11 +266,11 @@ static DWORD WINAPI read_name_worker(void *arg) {
 static void *set_name_worker(void *arg) {
     NameWorker *w = (NameWorker *)arg;
     const char *names[] = {"alpha", "beta", "gamma", "delta"};
-    for (int i = 0; w->running != 0; i++) {
+    for (int i = 0; logcore_atomic_int_load(&w->running) != 0; i++) {
         const char *value = (i % 5 == 4) ? NULL : names[i % 4];
         LogStatus st = logcore_logger_set_name(w->logger, value);
         if (st != LOG_STATUS_OK) {
-            w->failed = 1;
+            logcore_atomic_int_store(&w->failed, 1);
             break;
         }
     }
@@ -278,23 +279,23 @@ static void *set_name_worker(void *arg) {
 
 static void *read_name_worker(void *arg) {
     NameWorker *w = (NameWorker *)arg;
-    while (w->running != 0) {
+    while (logcore_atomic_int_load(&w->running) != 0) {
         /* get_name returns internal pointer; do not dereference it here because a
          * concurrent set_name may replace/free it after get_name unlocks (RF-004). */
         const char *name = (const char *)(uintptr_t)0x1;
         if (logcore_logger_get_name(w->logger, &name) != LOG_STATUS_OK) {
-            w->failed = 1;
+            logcore_atomic_int_store(&w->failed, 1);
             break;
         }
         char buf[16];
         size_t required = 0;
         LogStatus st = logcore_logger_copy_name(w->logger, buf, sizeof(buf), &required);
         if (st != LOG_STATUS_OK && st != LOG_STATUS_BUFFER_TOO_SMALL) {
-            w->failed = 1;
+            logcore_atomic_int_store(&w->failed, 1);
             break;
         }
         if (st == LOG_STATUS_OK && required > 0 && buf[required - 1] != '\0') {
-            w->failed = 1;
+            logcore_atomic_int_store(&w->failed, 1);
             break;
         }
     }
@@ -308,8 +309,8 @@ static void test_name_operations_are_safe_under_concurrency(void) {
 
     NameWorker worker;
     worker.logger = logger;
-    worker.running = 1;
-    worker.failed = 0;
+    logcore_atomic_int_init(&worker.running, 1);
+    logcore_atomic_int_init(&worker.failed, 0);
 
 #if defined(_WIN32)
     HANDLE threads[4];
@@ -323,7 +324,7 @@ static void test_name_operations_are_safe_under_concurrency(void) {
     TEST_ASSERT_NOT_NULL(threads[3]);
 
     Sleep(200);
-    worker.running = 0;
+    logcore_atomic_int_store(&worker.running, 0);
     WaitForMultipleObjects(4, threads, TRUE, INFINITE);
     CloseHandle(threads[0]);
     CloseHandle(threads[1]);
@@ -338,14 +339,14 @@ static void test_name_operations_are_safe_under_concurrency(void) {
 
     struct timespec ts = {0, 200 * 1000 * 1000};
     nanosleep(&ts, NULL);
-    worker.running = 0;
+    logcore_atomic_int_store(&worker.running, 0);
 
     for (int i = 0; i < 4; i++) {
         TEST_ASSERT_EQUAL_INT(0, pthread_join(threads[i], NULL));
     }
 #endif
 
-    TEST_ASSERT_EQUAL_INT(0, worker.failed);
+    TEST_ASSERT_EQUAL_INT(0, logcore_atomic_int_load(&worker.failed));
     destroy_logger(&logger);
 }
 

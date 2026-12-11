@@ -145,3 +145,45 @@ jobs:
 
       - name: Test
         run: ctest --test-dir build -C Debug --output-on-failure
+
+  sanitizers:
+    name: sanitizers (${{ matrix.platform.name }}, ${{ matrix.sanitizer }})
+    runs-on: ${{ matrix.platform.os }}
+    timeout-minutes: 20
+    strategy:
+      fail-fast: false
+      max-parallel: 6
+      matrix:
+        include:
+          - platform: { os: ubuntu-latest, name: linux-gcc, cc: gcc }
+            sanitizer: "address;undefined"
+          - platform: { os: ubuntu-latest, name: linux-clang, cc: clang }
+            sanitizer: "address;undefined"
+          - platform: { os: macos-latest, name: macos-appleclang, cc: clang }
+            sanitizer: "address;undefined"
+          - platform: { os: ubuntu-latest, name: linux-clang, cc: clang }
+            sanitizer: "thread"
+
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Configure
+        shell: bash
+        run: |
+          cmake -S . -B build \
+            -DCMAKE_BUILD_TYPE=Debug \
+            -DBUILD_SHARED_LIBS=OFF \
+            -DLOGCORE_BUILD_TESTS=ON \
+            -DLOGCORE_SANITIZERS="${{ matrix.sanitizer }}" \
+            -DCMAKE_C_COMPILER=${{ matrix.platform.cc }}
+
+      - name: Build
+        run: cmake --build build --config Debug --parallel
+
+      - name: Test
+        env:
+          ASAN_OPTIONS: halt_on_error=1:abort_on_error=1:print_stacktrace=1
+          UBSAN_OPTIONS: halt_on_error=1:abort_on_error=1:print_stacktrace=1
+          TSAN_OPTIONS: halt_on_error=1:history_size=7
+        run: ctest --test-dir build -C Debug --output-on-failure
