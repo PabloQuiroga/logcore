@@ -4,7 +4,7 @@
 
 - **Requisito:** RNF-016
 - **Fuente:** `docs/specification.md` §13 (RNF-016)
-- **Estado:** En progreso (CI local verde; PR pendiente)
+- **Estado:** Implementada (CI verde, mergeada en develop, PR #51)
 - **Rama:** `rnf/RNF-016-stress-tests`
 - **Diseño:** `docs/design/core-logger.md`, `docs/design/sinks.md`
 - **ADR:** [ADR-0002](../adr/0002-logger-synchronization-model.md), [ADR-0006](../adr/0006-filesink-path-reservation.md)
