@@ -141,3 +141,10 @@ target_include_directories(logcore_unit_concurrency_logger_log PRIVATE ${CMAKE_C
 
 add_test(NAME concurrency_logger_log COMMAND logcore_unit_concurrency_logger_log)
 set_tests_properties(concurrency_logger_log PROPERTIES LABELS "unit;concurrency;RNF-015")
+
+add_executable(logcore_unit_stress_logger_log test_stress.c)
+target_link_libraries(logcore_unit_stress_logger_log PRIVATE unity LogCore::LogCore logcore_test_support)
+target_include_directories(logcore_unit_stress_logger_log PRIVATE ${CMAKE_CURRENT_SOURCE_DIR}/../../src)
+
+add_test(NAME stress_logger_log COMMAND logcore_unit_stress_logger_log)
+set_tests_properties(stress_logger_log PROPERTIES LABELS "unit;stress;RNF-016")
