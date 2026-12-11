@@ -20,6 +20,8 @@
   #include <pthread.h>
   #include <unistd.h>
   #include <fcntl.h>
+  #include <sched.h>
+  #include <time.h>
 #endif
 
 /* RNF-015 — concurrent logging on the same Logger. */
@@ -919,9 +921,19 @@ static void blocking_sink_destroy(void *user_data) {
 }
 
 static int wait_for_flag(const logcore_atomic_int_t *flag) {
-    for (int i = 0; i < 1000000; i++) {
+    for (int i = 0; i < 5000000; i++) {
         if (logcore_atomic_int_load(flag) != 0) {
             return 1;
+        }
+        if ((i % 1024) == 0) {
+#if defined(_WIN32)
+            Sleep(0);
+#else
+            struct timespec ts;
+            ts.tv_sec = 0;
+            ts.tv_nsec = 1000000L; /* 1 ms */
+            (void)nanosleep(&ts, NULL);
+#endif
         }
     }
     return 0;
