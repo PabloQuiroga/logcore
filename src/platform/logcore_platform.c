@@ -40,6 +40,13 @@ LogStatus logcore_platform_mutex_trylock(logcore_platform_mutex_t *mutex) {
         return LOG_STATUS_INVALID_ARGUMENT;
     }
 
+    {
+        LogStatus hook_status = LOG_STATUS_OK;
+        if (logcore_internal_mutex_trylock_hook(mutex, &hook_status)) {
+            return hook_status;
+        }
+    }
+
 #if defined(_WIN32)
     if (TryAcquireSRWLockExclusive(mutex)) {
         return LOG_STATUS_OK;
@@ -76,6 +83,13 @@ LogStatus logcore_platform_mutex_lock(logcore_platform_mutex_t *mutex) {
 LogStatus logcore_platform_mutex_unlock(logcore_platform_mutex_t *mutex) {
     if (mutex == NULL) {
         return LOG_STATUS_INVALID_ARGUMENT;
+    }
+
+    {
+        LogStatus hook_status = LOG_STATUS_OK;
+        if (logcore_internal_mutex_unlock_hook(mutex, &hook_status)) {
+            return hook_status;
+        }
     }
 
 #if defined(_WIN32)

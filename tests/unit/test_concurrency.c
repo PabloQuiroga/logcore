@@ -988,6 +988,180 @@ static void test_logger_destroy_window_rejects_new_operations(void) {
     TEST_ASSERT_EQUAL_INT(LOG_STATUS_OK, logcore_custom_sink_destroy(&second_sink));
 }
 
+typedef struct {
+    int trylock_calls;
+    int busy_limit;
+} TrylockHookCtx;
+
+static LogCoreTestMutexHookResult trylock_busy_then_delegate(logcore_platform_mutex_t *mutex, LogStatus *out_status, void *user_data) {
+    (void)mutex;
+    TrylockHookCtx *ctx = (TrylockHookCtx *)user_data;
+    ctx->trylock_calls++;
+    if (ctx->trylock_calls <= ctx->busy_limit) {
+        *out_status = LOG_STATUS_NOT_APPLICABLE;
+        return LOGCORE_TEST_MUTEX_HOOK_OVERRIDE;
+    }
+    return LOGCORE_TEST_MUTEX_HOOK_DELEGATE;
+}
+
+static void test_logger_lock_retries_on_mutex_trylock_contention(void) {
+    Logger *logger = NULL;
+    TEST_ASSERT_EQUAL_INT(LOG_STATUS_OK, logcore_logger_create(&logger));
+
+    TrylockHookCtx ctx = {0, 3};
+    LogCoreTestPlatformHooks hooks = {0};
+    hooks.mutex_trylock = trylock_busy_then_delegate;
+    hooks.user_data = &ctx;
+    TEST_ASSERT_TRUE(logcore_test_set_platform_hooks(&hooks));
+
+    TEST_ASSERT_EQUAL_INT(LOG_STATUS_OK, logcore_logger_set_level(logger, LOG_LEVEL_DEBUG));
+    TEST_ASSERT_TRUE_MESSAGE(ctx.trylock_calls >= 4, "trylock hook should have been called for retries plus final acquire");
+    logcore_test_reset_platform_hooks();
+
+    LogLevel level = LOG_LEVEL_INFO;
+    TEST_ASSERT_EQUAL_INT(LOG_STATUS_OK, logcore_logger_get_level(logger, &level));
+    TEST_ASSERT_EQUAL_INT((int)LOG_LEVEL_DEBUG, (int)level);
+    TEST_ASSERT_EQUAL_INT(LOG_STATUS_OK, logcore_logger_destroy(&logger));
+}
+
+typedef struct {
+    logcore_atomic_int_t trylock_calls;
+    logcore_atomic_int_t spinning;
+} InterruptHookCtx;
+
+static LogCoreTestMutexHookResult trylock_busy_signal(logcore_platform_mutex_t *mutex, LogStatus *out_status, void *user_data) {
+    (void)mutex;
+    InterruptHookCtx *ctx = (InterruptHookCtx *)user_data;
+    logcore_atomic_int_fetch_add(&ctx->trylock_calls, 1);
+    logcore_atomic_int_store(&ctx->spinning, 1);
+    *out_status = LOG_STATUS_NOT_APPLICABLE;
+    return LOGCORE_TEST_MUTEX_HOOK_OVERRIDE;
+}
+
+typedef struct {
+    Logger *logger;
+    LogStatus status;
+} SetLevelThreadArg;
+
+#if defined(_WIN32)
+static DWORD WINAPI set_level_thread_main(void *arg) {
+    SetLevelThreadArg *a = (SetLevelThreadArg *)arg;
+    a->status = logcore_logger_set_level(a->logger, LOG_LEVEL_WARN);
+    return 0;
+}
+#else
+static void *set_level_thread_main(void *arg) {
+    SetLevelThreadArg *a = (SetLevelThreadArg *)arg;
+    a->status = logcore_logger_set_level(a->logger, LOG_LEVEL_WARN);
+    return NULL;
+}
+#endif
+
+static void test_logger_lock_wait_interrupted_when_destroying(void) {
+    Logger *logger = NULL;
+    Sink *sink = NULL;
+    logcore_atomic_int_init(&g_sink_destroy_entered, 0);
+    logcore_atomic_int_init(&g_sink_destroy_release, 0);
+
+    TEST_ASSERT_EQUAL_INT(LOG_STATUS_OK, logcore_logger_create(&logger));
+    TEST_ASSERT_EQUAL_INT(LOG_STATUS_OK, logcore_custom_sink_create(count_write, NULL, blocking_sink_destroy, NULL, &sink));
+    TEST_ASSERT_EQUAL_INT(LOG_STATUS_OK, logcore_logger_add_sink(logger, &sink));
+
+    /* Make trylock report busy so lock() enters the retry/wait loop while ACTIVE. */
+    InterruptHookCtx ctx;
+    logcore_atomic_int_init(&ctx.trylock_calls, 0);
+    logcore_atomic_int_init(&ctx.spinning, 0);
+    LogCoreTestPlatformHooks hooks = {0};
+    hooks.mutex_trylock = trylock_busy_signal;
+    hooks.user_data = &ctx;
+    TEST_ASSERT_TRUE(logcore_test_set_platform_hooks(&hooks));
+
+    SetLevelThreadArg arg = {logger, LOG_STATUS_INTERNAL_ERROR};
+#if defined(_WIN32)
+    HANDLE setter_thread = CreateThread(NULL, 0, set_level_thread_main, &arg, 0, NULL);
+    TEST_ASSERT_NOT_NULL(setter_thread);
+#else
+    pthread_t setter_thread;
+    TEST_ASSERT_EQUAL_INT(0, pthread_create(&setter_thread, NULL, set_level_thread_main, &arg));
+#endif
+    TEST_ASSERT_EQUAL_INT(1, wait_for_flag(&ctx.spinning));
+
+    /* While setter is spinning on trylock, move logger to DESTROYING (blocked in sink destroy). */
+#if defined(_WIN32)
+    HANDLE destroy_thread = CreateThread(NULL, 0, destroy_thread_main, &logger, 0, NULL);
+    TEST_ASSERT_NOT_NULL(destroy_thread);
+#else
+    pthread_t destroy_thread;
+    TEST_ASSERT_EQUAL_INT(0, pthread_create(&destroy_thread, NULL, destroy_thread_main, &logger));
+#endif
+    TEST_ASSERT_EQUAL_INT(1, wait_for_flag(&g_sink_destroy_entered));
+
+    /* Setter must observe DESTROYING and exit the wait loop. */
+#if defined(_WIN32)
+    TEST_ASSERT_EQUAL_UINT(WAIT_OBJECT_0, (unsigned int)WaitForSingleObject(setter_thread, INFINITE));
+    TEST_ASSERT_TRUE(CloseHandle(setter_thread));
+#else
+    TEST_ASSERT_EQUAL_INT(0, pthread_join(setter_thread, NULL));
+#endif
+    logcore_test_reset_platform_hooks();
+
+    TEST_ASSERT_EQUAL_INT_MESSAGE((int)LOG_STATUS_NOT_APPLICABLE, (int)arg.status,
+                                  "set_level should be interrupted when logger is DESTROYING");
+    TEST_ASSERT_TRUE_MESSAGE(logcore_atomic_int_load(&ctx.trylock_calls) >= 1, "trylock hook should have been called");
+
+    logcore_atomic_int_store(&g_sink_destroy_release, 1);
+#if defined(_WIN32)
+    TEST_ASSERT_EQUAL_UINT(WAIT_OBJECT_0, (unsigned int)WaitForSingleObject(destroy_thread, INFINITE));
+    TEST_ASSERT_TRUE(CloseHandle(destroy_thread));
+#else
+    TEST_ASSERT_EQUAL_INT(0, pthread_join(destroy_thread, NULL));
+#endif
+    TEST_ASSERT_NULL(logger);
+}
+
+typedef struct {
+    int unlock_calls;
+} UnlockHookCtx;
+
+static LogCoreTestMutexHookResult unlock_fail_override(logcore_platform_mutex_t *mutex, LogStatus *out_status, void *user_data) {
+    (void)mutex;
+    UnlockHookCtx *ctx = (UnlockHookCtx *)user_data;
+    ctx->unlock_calls++;
+    *out_status = LOG_STATUS_PLATFORM_FAILURE;
+    return LOGCORE_TEST_MUTEX_HOOK_OVERRIDE;
+}
+
+static void test_logger_unlock_failure_marks_logger_faulted(void) {
+    Logger *logger = NULL;
+    TEST_ASSERT_EQUAL_INT(LOG_STATUS_OK, logcore_logger_create(&logger));
+
+    UnlockHookCtx ctx = {0};
+    LogCoreTestPlatformHooks hooks = {0};
+    hooks.mutex_unlock = unlock_fail_override;
+    hooks.user_data = &ctx;
+    TEST_ASSERT_TRUE(logcore_test_set_platform_hooks(&hooks));
+
+    /* set_level takes the mutex and then unlocks; unlock hook forces failure. */
+    TEST_ASSERT_EQUAL_INT(LOG_STATUS_PLATFORM_FAILURE, logcore_logger_set_level(logger, LOG_LEVEL_DEBUG));
+    logcore_test_reset_platform_hooks();
+    TEST_ASSERT_TRUE_MESSAGE(ctx.unlock_calls >= 1, "unlock hook should have been called");
+
+    /* Logger must be FAULTED: operations fail with PLATFORM_FAILURE / not ACTIVE. */
+    LogResult result = LOG_RESULT_NOT_EXECUTED;
+    const LogStatus log_status = logcore_logger_log(logger, LOG_LEVEL_ERROR, &result, NULL, "after-fault");
+    TEST_ASSERT_TRUE_MESSAGE(log_status == LOG_STATUS_PLATFORM_FAILURE || log_status == LOG_STATUS_NOT_APPLICABLE,
+                             "log after fault must report failure/not-applicable");
+    if (log_status == LOG_STATUS_PLATFORM_FAILURE) {
+        TEST_ASSERT_EQUAL_INT((int)LOG_RESULT_PLATFORM_FAILURE, (int)result);
+    }
+
+    bool is_active = true;
+    TEST_ASSERT_EQUAL_INT(LOG_STATUS_OK, logcore_logger_is_active(logger, &is_active));
+    TEST_ASSERT_FALSE_MESSAGE(is_active, "faulted logger must not be active");
+
+    /* Logger is intentionally left FAULTED (terminal, per spec) and not destroyed. */
+}
+
 int main(void) {
     UNITY_BEGIN();
     RUN_TEST(test_concurrent_log_same_logger_no_lost_or_corrupted_records);
@@ -999,5 +1173,8 @@ int main(void) {
     RUN_TEST(test_logger_lifecycle_states_and_operations_after_destroy);
     RUN_TEST(test_concurrent_mixed_operations_on_same_logger);
     RUN_TEST(test_logger_destroy_window_rejects_new_operations);
+    RUN_TEST(test_logger_lock_retries_on_mutex_trylock_contention);
+    RUN_TEST(test_logger_lock_wait_interrupted_when_destroying);
+    RUN_TEST(test_logger_unlock_failure_marks_logger_faulted);
     return UNITY_END();
 }
