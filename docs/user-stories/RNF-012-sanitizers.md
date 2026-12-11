@@ -4,7 +4,7 @@
 
 - **Requisito:** RNF-012
 - **Fuente:** `docs/specification.md` §13 (RNF-012)
-- **Estado:** Implementada (CI local verde; PR #48 CI verde, pendiente merge)
+- **Estado:** Implementada (CI verde, mergeada en develop, PR #48)
 - **Rama:** `rnf/RNF-012-sanitizers`
 - **Diseño:** `docs/design/core-logger.md`, `docs/design/platform.md`
 - **ADR:** —
