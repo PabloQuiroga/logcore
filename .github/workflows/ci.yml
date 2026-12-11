@@ -217,10 +217,10 @@ jobs:
       - name: Coverage report
         run: |
           mkdir -p build/coverage
-          lcov --directory build --capture --output-file build/coverage/coverage.info --ignore-errors inconsistent,source
+          lcov --directory build --capture --output-file build/coverage/coverage.info --ignore-errors inconsistent,source,negative,gcov
           lcov --remove build/coverage/coverage.info '*/tests/*' '*/third_party/*' '/usr/*' \
-            --output-file build/coverage/coverage.filtered.info --ignore-errors unused,inconsistent,source
-          lcov --list build/coverage/coverage.filtered.info | tee build/coverage/summary.txt
+            --output-file build/coverage/coverage.filtered.info --ignore-errors unused,inconsistent,source,negative,gcov
+          lcov --list build/coverage/coverage.filtered.info --ignore-errors inconsistent,source,negative,gcov | tee build/coverage/summary.txt
 
       - name: Upload coverage artifact
         uses: actions/upload-artifact@v4

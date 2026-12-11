@@ -84,15 +84,15 @@ if command -v lcov >/dev/null 2>&1; then
 exec "$llvm_cov_bin" gcov "$@"
 WRAP
     chmod +x "$tmp_gcov"
-    lcov --directory "$build_dir" --capture --output-file "$build_dir/coverage/coverage.info" --gcov-tool "$tmp_gcov" --ignore-errors inconsistent,source
+    lcov --directory "$build_dir" --capture --output-file "$build_dir/coverage/coverage.info" --gcov-tool "$tmp_gcov" --ignore-errors inconsistent,source,negative,gcov
   else
-    lcov --directory "$build_dir" --capture --output-file "$build_dir/coverage/coverage.info" --ignore-errors inconsistent,source
+    lcov --directory "$build_dir" --capture --output-file "$build_dir/coverage/coverage.info" --ignore-errors inconsistent,source,negative,gcov
   fi
 
   lcov --remove "$build_dir/coverage/coverage.info" \
     '*/tests/*' '*/third_party/*' '/usr/*' \
-    --output-file "$build_dir/coverage/coverage.filtered.info" --ignore-errors unused,inconsistent,source
-  lcov --list "$build_dir/coverage/coverage.filtered.info" | tee "$build_dir/coverage/summary.txt"
+    --output-file "$build_dir/coverage/coverage.filtered.info" --ignore-errors unused,inconsistent,source,negative,gcov
+  lcov --list "$build_dir/coverage/coverage.filtered.info" --ignore-errors inconsistent,source,negative,gcov | tee "$build_dir/coverage/summary.txt"
   echo "Coverage report: $build_dir/coverage/coverage.filtered.info"
   exit 0
 fi
