@@ -20,6 +20,7 @@ Las contribuciones deben:
 - Incluir pruebas cuando corresponda.
 - Mantener la trazabilidad de requisitos.
 - Superar las verificaciones obligatorias de CI.
+- Ejecutar sanitizers cuando sea relevante (ASan/UBSan/TSan). Ejemplo local: `./scripts/ci-local.sh --sanitizers asan-ubsan --platform macos --build-type Debug --shared OFF`.
 - No incorporar dependencias sin justificación y evaluación previa.
 
 ## Flujo de trabajo
