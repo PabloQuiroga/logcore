@@ -4,7 +4,7 @@
 
 - **Requisito:** RNF-018
 - **Fuente:** `docs/specification.md` §13 (RNF-018)
-- **Estado:** En progreso (CI local verde; PR pendiente)
+- **Estado:** Implementada (CI verde, mergeada en develop, PR #54)
 - **Rama:** `rnf/RNF-018-coverage`
 - **Diseño:** `docs/design/core-logger.md`
 - **ADR:** —
