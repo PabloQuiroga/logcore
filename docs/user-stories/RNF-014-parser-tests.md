@@ -4,7 +4,7 @@
 
 - **Requisito:** RNF-014
 - **Fuente:** `docs/specification.md` §13 (RNF-012/RNF-014), §11 (RF-011)
-- **Estado:** En progreso (CI local verde; PR pendiente)
+- **Estado:** Implementada (CI verde, mergeada en develop, PR #49)
 - **Rama:** `rnf/RNF-014-parser-tests`
 - **Diseño:** `docs/design/core-logger.md`
 - **ADR:** [ADR-0004](../adr/0004-format-validation-before-vsnprintf.md)
