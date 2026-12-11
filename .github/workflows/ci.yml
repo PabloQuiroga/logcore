@@ -187,3 +187,45 @@ jobs:
           UBSAN_OPTIONS: halt_on_error=1:abort_on_error=1:print_stacktrace=1
           TSAN_OPTIONS: halt_on_error=1:history_size=7
         run: ctest --test-dir build -C Debug --output-on-failure
+
+  coverage:
+    name: coverage (linux-gcc)
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Install coverage tools
+        run: sudo apt-get update && sudo apt-get install -y --no-install-recommends lcov
+
+      - name: Configure
+        run: |
+          cmake -S . -B build \
+            -DCMAKE_BUILD_TYPE=Debug \
+            -DBUILD_SHARED_LIBS=OFF \
+            -DLOGCORE_BUILD_TESTS=ON \
+            -DLOGCORE_ENABLE_COVERAGE=ON \
+            -DCMAKE_C_COMPILER=gcc
+
+      - name: Build
+        run: cmake --build build --config Debug --parallel
+
+      - name: Test
+        run: ctest --test-dir build -C Debug --output-on-failure
+
+      - name: Coverage report
+        run: |
+          mkdir -p build/coverage
+          lcov --directory build --capture --output-file build/coverage/coverage.info --ignore-errors inconsistent,source
+          lcov --remove build/coverage/coverage.info '*/tests/*' '*/third_party/*' '/usr/*' \
+            --output-file build/coverage/coverage.filtered.info --ignore-errors unused,inconsistent,source
+          lcov --list build/coverage/coverage.filtered.info | tee build/coverage/summary.txt
+
+      - name: Upload coverage artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: coverage-linux-gcc
+          path: |
+            build/coverage/coverage.filtered.info
+            build/coverage/summary.txt
