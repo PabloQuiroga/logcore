@@ -13,8 +13,7 @@
   #include <windows.h>
 #else
   #include <pthread.h>
-  #include <time.h>
-#endif
+  #endif
 
 /* RF-002 — logger level configuration and query contract. */
 
@@ -32,7 +31,7 @@ static void destroy_logger(Logger **logger) {
 
 typedef struct {
     Logger *logger;
-    logcore_atomic_int_t running;
+    int iterations;
     logcore_atomic_int_t failed;
 } LevelWorker;
 
@@ -40,7 +39,7 @@ typedef struct {
 static DWORD WINAPI set_level_worker(void *arg) {
     LevelWorker *w = (LevelWorker *)arg;
     const LogLevel levels[] = {LOG_LEVEL_TRACE, LOG_LEVEL_DEBUG, LOG_LEVEL_INFO, LOG_LEVEL_WARN, LOG_LEVEL_ERROR, LOG_LEVEL_FATAL};
-    for (int i = 0; logcore_atomic_int_load(&w->running) != 0; i++) {
+    for (int i = 0; i < w->iterations; i++) {
         if (logcore_logger_set_level(w->logger, levels[i % 6]) != LOG_STATUS_OK) {
             logcore_atomic_int_store(&w->failed, 1);
             break;
@@ -51,7 +50,7 @@ static DWORD WINAPI set_level_worker(void *arg) {
 
 static DWORD WINAPI get_level_worker(void *arg) {
     LevelWorker *w = (LevelWorker *)arg;
-    while (logcore_atomic_int_load(&w->running) != 0) {
+    for (int i = 0; i < w->iterations; i++) {
         LogLevel level = (LogLevel)-1;
         if (logcore_logger_get_level(w->logger, &level) != LOG_STATUS_OK) {
             logcore_atomic_int_store(&w->failed, 1);
@@ -68,7 +67,7 @@ static DWORD WINAPI get_level_worker(void *arg) {
 static void *set_level_worker(void *arg) {
     LevelWorker *w = (LevelWorker *)arg;
     const LogLevel levels[] = {LOG_LEVEL_TRACE, LOG_LEVEL_DEBUG, LOG_LEVEL_INFO, LOG_LEVEL_WARN, LOG_LEVEL_ERROR, LOG_LEVEL_FATAL};
-    for (int i = 0; logcore_atomic_int_load(&w->running) != 0; i++) {
+    for (int i = 0; i < w->iterations; i++) {
         if (logcore_logger_set_level(w->logger, levels[i % 6]) != LOG_STATUS_OK) {
             logcore_atomic_int_store(&w->failed, 1);
             break;
@@ -79,7 +78,7 @@ static void *set_level_worker(void *arg) {
 
 static void *get_level_worker(void *arg) {
     LevelWorker *w = (LevelWorker *)arg;
-    while (logcore_atomic_int_load(&w->running) != 0) {
+    for (int i = 0; i < w->iterations; i++) {
         LogLevel level = (LogLevel)-1;
         if (logcore_logger_get_level(w->logger, &level) != LOG_STATUS_OK) {
             logcore_atomic_int_store(&w->failed, 1);
@@ -184,7 +183,7 @@ static void test_set_get_level_are_consistent_under_concurrency(void) {
 
     LevelWorker worker;
     worker.logger = logger;
-    logcore_atomic_int_init(&worker.running, 1);
+    worker.iterations = 5000;
     logcore_atomic_int_init(&worker.failed, 0);
 #if defined(_WIN32)
     HANDLE threads[4];
@@ -197,8 +196,6 @@ static void test_set_get_level_are_consistent_under_concurrency(void) {
     TEST_ASSERT_NOT_NULL(threads[2]);
     TEST_ASSERT_NOT_NULL(threads[3]);
 
-    Sleep(200);
-    logcore_atomic_int_store(&worker.running, 0);
     WaitForMultipleObjects(4, threads, TRUE, INFINITE);
     CloseHandle(threads[0]);
     CloseHandle(threads[1]);
@@ -210,10 +207,6 @@ static void test_set_get_level_are_consistent_under_concurrency(void) {
     TEST_ASSERT_EQUAL_INT(0, pthread_create(&threads[1], NULL, set_level_worker, &worker));
     TEST_ASSERT_EQUAL_INT(0, pthread_create(&threads[2], NULL, get_level_worker, &worker));
     TEST_ASSERT_EQUAL_INT(0, pthread_create(&threads[3], NULL, get_level_worker, &worker));
-
-    struct timespec ts = {0, 200 * 1000 * 1000};
-    nanosleep(&ts, NULL);
-    logcore_atomic_int_store(&worker.running, 0);
 
     for (int i = 0; i < 4; i++) {
         TEST_ASSERT_EQUAL_INT(0, pthread_join(threads[i], NULL));
