@@ -29,10 +29,17 @@ typedef enum {
     LOGCORE_TEST_TIME_FAIL = 1
 } LogCoreTestTimeResult;
 
+typedef enum {
+    LOGCORE_TEST_MUTEX_HOOK_DELEGATE = 0,
+    LOGCORE_TEST_MUTEX_HOOK_OVERRIDE = 1
+} LogCoreTestMutexHookResult;
+
 typedef struct {
     LogCoreTestMutexInitResult (*mutex_init)(void *user_data);
     void *user_data;
     LogCoreTestTimeResult (*utc_now)(LogCoreUtcTime *out_time, void *user_data);
+    LogCoreTestMutexHookResult (*mutex_trylock)(logcore_platform_mutex_t *mutex, LogStatus *out_status, void *user_data);
+    LogCoreTestMutexHookResult (*mutex_unlock)(logcore_platform_mutex_t *mutex, LogStatus *out_status, void *user_data);
 } LogCoreTestPlatformHooks;
 
 LOGCORE_TEST_API int logcore_test_set_allocator(const LogCoreTestAllocator *allocator);
