@@ -4,7 +4,7 @@
 
 - **Requisito:** RNF-017
 - **Fuente:** `docs/specification.md` §13 (RNF-017)
-- **Estado:** En progreso (CI local verde; PR pendiente)
+- **Estado:** Implementada (CI verde, mergeada en develop, PR #53)
 - **Rama:** `rnf/RNF-017-test-independence`
 - **Diseño:** `docs/design/core-logger.md`, `docs/design/sinks.md`, `docs/design/platform.md`
 - **ADR:** —
