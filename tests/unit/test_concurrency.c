@@ -1,5 +1,6 @@
 #include "logcore/custom_sink.h"
 #include "logcore/logcore.h"
+#include "internal/logcore_internal_alloc.h"
 #include "internal/logcore_test_hooks.h"
 #include "platform/logcore_platform.h"
 #include "unity.h"
@@ -1171,7 +1172,11 @@ static void test_logger_unlock_failure_marks_logger_faulted(void) {
     TEST_ASSERT_EQUAL_INT(LOG_STATUS_OK, logcore_logger_is_active(logger, &is_active));
     TEST_ASSERT_FALSE_MESSAGE(is_active, "faulted logger must not be active");
 
-    /* Logger is intentionally left FAULTED (terminal, per spec) and not destroyed. */
+    /* Logger is FAULTED/terminal by contract and cannot be destroyed via API.
+     * Free the allocation directly to satisfy leak sanitizers in this test;
+     * the underlying mutex was not actually unlocked (hook overrode unlock). */
+    logcore_internal_free(logger);
+    logger = NULL;
 }
 
 int main(void) {
