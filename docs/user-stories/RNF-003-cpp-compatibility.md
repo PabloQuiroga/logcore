@@ -4,7 +4,7 @@
 
 - **Requisito:** RNF-003
 - **Fuente:** `docs/specification.md` §10 (RNF-003)
-- **Estado:** En progreso (CI local verde; PR pendiente)
+- **Estado:** Implementada (CI verde, mergeada en develop, PR #52)
 - **Rama:** `rnf/RNF-003-cpp-compatibility`
 - **Diseño:** `docs/design/core-logger.md`, `docs/design/platform.md`
 - **ADR:** —
