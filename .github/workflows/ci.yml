@@ -229,3 +229,17 @@ jobs:
           path: |
             build/coverage/coverage.filtered.info
             build/coverage/summary.txt
+
+  abi:
+    name: abi (linux-gcc, shared)
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Install ABI tools
+        run: sudo apt-get update && sudo apt-get install -y --no-install-recommends abigail-tools
+
+      - name: ABI check
+        run: bash scripts/abi-check.sh --check --build-dir build-abi --compiler gcc --baseline abi/linux-x86_64-gcc.major0.xml
