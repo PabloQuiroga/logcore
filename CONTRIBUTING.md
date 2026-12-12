@@ -20,6 +20,8 @@ Las contribuciones deben:
 - Incluir pruebas cuando corresponda.
 - Mantener la trazabilidad de requisitos.
 - Superar las verificaciones obligatorias de CI.
+- Ejecutar sanitizers cuando sea relevante (ASan/UBSan/TSan). Ejemplo local: `./scripts/ci-local.sh --sanitizers asan-ubsan --platform macos --build-type Debug --shared OFF`.
+- Generar cobertura cuando sea relevante (RNF-018). Ejemplo local: `./scripts/coverage-local.sh --compiler clang --build-dir build-coverage`.
 - No incorporar dependencias sin justificación y evaluación previa.
 
 ## Flujo de trabajo
@@ -28,6 +30,12 @@ Las contribuciones deben:
 - Usar Conventional Commits con mensajes en inglés (§19.2).
 - Integrar cambios mediante Pull Requests; `main` y `develop` están protegidas contra pushes directos (§19.1).
 - Actualizar documentación, ADR, trazabilidad y ejemplos cuando el cambio lo requiera.
+
+## Releases
+
+- Las releases siguen `docs/specification.md` §14 y §19.1.
+- El workflow `.github/workflows/release.yml` se dispara por tag `v*` (o `workflow_dispatch` con `tag`) y publica automáticamente un GitHub Release con artefactos y `SHA256SUMS.txt`.
+- Pushear el tag es la acción que dispara la publicación; no se realiza sin confirmación explícita.
 
 ## Seguridad
 

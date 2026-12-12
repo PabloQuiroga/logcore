@@ -11,6 +11,7 @@
 set -uo pipefail
 
 repo_root="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
+cd "$repo_root" || exit 1
 
 platform="all"
 build_type_option="both"
@@ -18,6 +19,7 @@ shared_option="both"
 jobs="$(getconf _NPROCESSORS_ONLN 2>/dev/null || echo 2)"
 docker_image="ubuntu:24.04"
 verbose=0
+sanitizers="none"
 
 usage() {
   cat <<'EOF'
@@ -36,6 +38,7 @@ Options:
   --shared VALUE        OFF, ON or both (default: both)
   --jobs N              Parallel build jobs (default: CPU count)
   --image IMAGE         Docker image for Linux (default: ubuntu:24.04)
+  --sanitizers VALUE    none, asan-ubsan or tsan (default: none)
   --verbose             Show configure and build output (macOS host runs)
   -h, --help            Show this help
 
@@ -63,6 +66,10 @@ while [[ $# -gt 0 ]]; do
       ;;
     --image)
       docker_image="${2:-}"
+      shift 2
+      ;;
+    --sanitizers)
+      sanitizers="${2:-}"
       shift 2
       ;;
     --verbose)
@@ -109,6 +116,26 @@ if ! [[ "$jobs" =~ ^[1-9][0-9]*$ ]]; then
   echo "Invalid --jobs: $jobs" >&2
   exit 2
 fi
+
+case "$sanitizers" in
+  none)
+    cmake_sanitizers=""
+    ;;
+  asan-ubsan)
+    cmake_sanitizers="address;undefined"
+    ;;
+  tsan)
+    cmake_sanitizers="thread"
+    ;;
+  *)
+    echo "Invalid --sanitizers: $sanitizers (use none, asan-ubsan or tsan)" >&2
+    exit 2
+    ;;
+esac
+
+export ASAN_OPTIONS="halt_on_error=1:abort_on_error=1:print_stacktrace=1"
+export UBSAN_OPTIONS="halt_on_error=1:abort_on_error=1:print_stacktrace=1"
+export TSAN_OPTIONS="halt_on_error=1:history_size=7"
 
 if [[ "$build_type_option" == "both" ]]; then
   build_types=(Release Debug)
@@ -163,11 +190,20 @@ run_native_pipeline() {
   local shared="$3"
   local compiler="$4"
 
-  cmake -S "$repo_root" -B "$build_dir" \
-    -DCMAKE_BUILD_TYPE="$build_type" \
-    -DBUILD_SHARED_LIBS="$shared" \
-    -DLOGCORE_BUILD_TESTS=ON \
-    -DCMAKE_C_COMPILER="$compiler" || return
+  local cmake_args=(
+    -S "$repo_root" -B "$build_dir"
+    -DCMAKE_BUILD_TYPE="$build_type"
+    -DBUILD_SHARED_LIBS="$shared"
+    -DLOGCORE_BUILD_TESTS=ON
+    -DLOGCORE_ENABLE_STRICT_WARNINGS=ON
+    -DLOGCORE_WARNINGS_AS_ERRORS=ON
+    -DCMAKE_C_COMPILER="$compiler"
+  )
+  if [[ -n "$cmake_sanitizers" ]]; then
+    cmake_args+=("-DLOGCORE_SANITIZERS=${cmake_sanitizers}")
+  fi
+
+  cmake "${cmake_args[@]}" || return
   cmake --build "$build_dir" --config "$build_type" --parallel "$jobs" || return
   ctest --test-dir "$build_dir" -C "$build_type" --output-on-failure
 }
@@ -254,6 +290,9 @@ run_linux_matrix() {
 set -u
 
 export DEBIAN_FRONTEND=noninteractive
+export ASAN_OPTIONS="${ASAN_OPTIONS:-halt_on_error=1:abort_on_error=1:print_stacktrace=1}"
+export UBSAN_OPTIONS="${UBSAN_OPTIONS:-halt_on_error=1:abort_on_error=1:print_stacktrace=1}"
+export TSAN_OPTIONS="${TSAN_OPTIONS:-halt_on_error=1:history_size=7}"
 
 install_log=/tmp/logcore-apt.log
 if ! apt-get update -qq >"$install_log" 2>&1 || ! apt-get install -y -qq --no-install-recommends cmake clang build-essential >>"$install_log" 2>&1; then
@@ -266,16 +305,25 @@ failed=0
 for compiler in gcc clang; do
   for build_type in $BUILD_TYPES; do
     for shared in $SHARED_VALUES; do
-      echo "== linux-${compiler}: ${build_type}, shared=${shared} =="
+      echo "== linux-${compiler}: ${build_type}, shared=${shared}, sanitizers=${SANITIZERS:-none} =="
       log="/tmp/logcore-${compiler}-${build_type}-${shared}.log"
       rm -rf /tmp/logcore-build
 
+      cmake_args=(
+        -S /src -B /tmp/logcore-build
+        -DCMAKE_BUILD_TYPE="$build_type"
+        -DBUILD_SHARED_LIBS="$shared"
+        -DLOGCORE_BUILD_TESTS=ON
+        -DLOGCORE_ENABLE_STRICT_WARNINGS=ON
+        -DLOGCORE_WARNINGS_AS_ERRORS=ON
+        -DCMAKE_C_COMPILER="$compiler"
+      )
+      if [[ -n "${SANITIZERS:-}" ]]; then
+        cmake_args+=("-DLOGCORE_SANITIZERS=${SANITIZERS}")
+      fi
+
       if (
-        cmake -S /src -B /tmp/logcore-build \
-          -DCMAKE_BUILD_TYPE="$build_type" \
-          -DBUILD_SHARED_LIBS="$shared" \
-          -DLOGCORE_BUILD_TESTS=ON \
-          -DCMAKE_C_COMPILER="$compiler" >"$log" 2>&1 &&
+        cmake "${cmake_args[@]}" >"$log" 2>&1 &&
         cmake --build /tmp/logcore-build --config "$build_type" --parallel "$JOBS" >>"$log" 2>&1 &&
         ctest --test-dir /tmp/logcore-build -C "$build_type" --output-on-failure >>"$log" 2>&1
       ); then
@@ -295,13 +343,7 @@ EOF
 
   echo "== Linux via Docker: $docker_image =="
   echo "   (first run installs cmake/clang/build-essential inside the container)"
-  docker run --rm \
-    -e BUILD_TYPES="$build_types_env" \
-    -e SHARED_VALUES="$shared_values_env" \
-    -e JOBS="$jobs" \
-    -v "$repo_root:/src:ro" \
-    "$docker_image" \
-    bash -lc "$container_script" 2>&1 | tee "$log"
+  docker run --rm     -e BUILD_TYPES="$build_types_env"     -e SHARED_VALUES="$shared_values_env"     -e JOBS="$jobs"     -e SANITIZERS="$cmake_sanitizers"     -e ASAN_OPTIONS="$ASAN_OPTIONS"     -e UBSAN_OPTIONS="$UBSAN_OPTIONS"     -e TSAN_OPTIONS="$TSAN_OPTIONS"     -v "$repo_root:/src:ro"     "$docker_image"     bash -lc "$container_script" 2>&1 | tee "$log"
   status=${PIPESTATUS[0]}
 
   if (( status != 0 )); then

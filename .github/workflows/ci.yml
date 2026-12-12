@@ -48,6 +48,8 @@ jobs:
             -DCMAKE_BUILD_TYPE=Release
             -DBUILD_SHARED_LIBS=${{ matrix.shared }}
             -DLOGCORE_BUILD_TESTS=ON
+            -DLOGCORE_ENABLE_STRICT_WARNINGS=ON
+            -DLOGCORE_WARNINGS_AS_ERRORS=ON
           )
           if [[ "${{ runner.os }}" != "Windows" ]]; then
             args+=(-DCMAKE_C_COMPILER=${{ matrix.platform.cc }})
@@ -93,6 +95,8 @@ jobs:
             -DCMAKE_BUILD_TYPE=${{ matrix.configuration.build_type }}
             -DBUILD_SHARED_LIBS=${{ matrix.configuration.shared }}
             -DLOGCORE_BUILD_TESTS=ON
+            -DLOGCORE_ENABLE_STRICT_WARNINGS=ON
+            -DLOGCORE_WARNINGS_AS_ERRORS=ON
           )
           if [[ "${{ runner.os }}" != "Windows" ]]; then
             args+=(-DCMAKE_C_COMPILER=${{ matrix.platform.cc }})
@@ -134,6 +138,8 @@ jobs:
             -DCMAKE_BUILD_TYPE=Debug
             -DBUILD_SHARED_LIBS=ON
             -DLOGCORE_BUILD_TESTS=ON
+            -DLOGCORE_ENABLE_STRICT_WARNINGS=ON
+            -DLOGCORE_WARNINGS_AS_ERRORS=ON
           )
           if [[ "${{ runner.os }}" != "Windows" ]]; then
             args+=(-DCMAKE_C_COMPILER=${{ matrix.platform.cc }})
@@ -145,3 +151,116 @@ jobs:
 
       - name: Test
         run: ctest --test-dir build -C Debug --output-on-failure
+
+  sanitizers:
+    name: sanitizers (${{ matrix.platform.name }}, ${{ matrix.sanitizer }})
+    runs-on: ${{ matrix.platform.os }}
+    timeout-minutes: 20
+    strategy:
+      fail-fast: false
+      max-parallel: 6
+      matrix:
+        include:
+          - platform: { os: ubuntu-latest, name: linux-gcc, cc: gcc }
+            sanitizer: "address;undefined"
+          - platform: { os: ubuntu-latest, name: linux-clang, cc: clang }
+            sanitizer: "address;undefined"
+          - platform: { os: macos-latest, name: macos-appleclang, cc: clang }
+            sanitizer: "address;undefined"
+          - platform: { os: ubuntu-latest, name: linux-clang, cc: clang }
+            sanitizer: "thread"
+
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Configure
+        shell: bash
+        run: |
+          cmake -S . -B build \
+            -DCMAKE_BUILD_TYPE=Debug \
+            -DBUILD_SHARED_LIBS=OFF \
+            -DLOGCORE_BUILD_TESTS=ON \
+            -DLOGCORE_ENABLE_STRICT_WARNINGS=ON \
+            -DLOGCORE_WARNINGS_AS_ERRORS=ON \
+            -DLOGCORE_SANITIZERS="${{ matrix.sanitizer }}" \
+            -DCMAKE_C_COMPILER=${{ matrix.platform.cc }}
+
+      - name: Build
+        run: cmake --build build --config Debug --parallel
+
+      - name: Test
+        env:
+          ASAN_OPTIONS: halt_on_error=1:abort_on_error=1:print_stacktrace=1
+          UBSAN_OPTIONS: halt_on_error=1:abort_on_error=1:print_stacktrace=1
+          TSAN_OPTIONS: halt_on_error=1:history_size=7
+        run: ctest --test-dir build -C Debug --output-on-failure
+
+  coverage:
+    name: coverage (linux-gcc)
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Install coverage tools
+        run: sudo apt-get update && sudo apt-get install -y --no-install-recommends lcov
+
+      - name: Configure
+        run: |
+          cmake -S . -B build \
+            -DCMAKE_BUILD_TYPE=Debug \
+            -DBUILD_SHARED_LIBS=OFF \
+            -DLOGCORE_BUILD_TESTS=ON \
+            -DLOGCORE_ENABLE_STRICT_WARNINGS=ON \
+            -DLOGCORE_WARNINGS_AS_ERRORS=ON \
+            -DLOGCORE_ENABLE_COVERAGE=ON \
+            -DCMAKE_C_COMPILER=gcc
+
+      - name: Build
+        run: cmake --build build --config Debug --parallel
+
+      - name: Test
+        run: ctest --test-dir build -C Debug --output-on-failure
+
+      - name: Coverage report
+        run: |
+          mkdir -p build/coverage
+          lcov --directory build --capture --output-file build/coverage/coverage.info --ignore-errors inconsistent,source,negative,gcov
+          lcov --remove build/coverage/coverage.info '*/tests/*' '*/third_party/*' '/usr/*' \
+            --output-file build/coverage/coverage.filtered.info --ignore-errors unused,inconsistent,source,negative,gcov
+          lcov --list build/coverage/coverage.filtered.info --ignore-errors inconsistent,source,negative,gcov | tee build/coverage/summary.txt
+
+      - name: Upload coverage artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: coverage-linux-gcc
+          path: |
+            build/coverage/coverage.filtered.info
+            build/coverage/summary.txt
+
+  abi:
+    name: abi (linux-gcc, shared)
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Install ABI tools
+        run: sudo apt-get update && sudo apt-get install -y --no-install-recommends abigail-tools
+
+      - name: ABI check
+        run: bash scripts/abi-check.sh --check --build-dir build-abi --compiler gcc --baseline abi/linux-x86_64-gcc.major0.xml
+
+  traceability:
+    name: traceability
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Check traceability
+        run: python3 scripts/check-traceability.py
