@@ -101,8 +101,8 @@ jobs:
           if-no-files-found: error
           retention-days: 7
 
-  draft-release:
-    name: draft-release
+  publish-release:
+    name: publish-release
     needs: build-package
     runs-on: ubuntu-latest
     timeout-minutes: 10
@@ -142,7 +142,7 @@ jobs:
           sha256sum * > SHA256SUMS.txt
           cat SHA256SUMS.txt
 
-      - name: Create draft GitHub release
+      - name: Publish GitHub release
         env:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
         shell: bash
@@ -150,11 +150,10 @@ jobs:
           set -euo pipefail
           tag="${{ steps.meta.outputs.tag }}"
           if gh release view "$tag" >/dev/null 2>&1; then
-            echo "Release $tag already exists; uploading assets to existing draft/release."
+            echo "Release $tag already exists; uploading assets to existing release."
             gh release upload "$tag" dist/* --clobber
           else
             gh release create "$tag" \
-              --draft \
               --title "$tag" \
               --generate-notes \
               --verify-tag=false \

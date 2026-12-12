@@ -34,8 +34,8 @@ Las contribuciones deben:
 ## Releases
 
 - Las releases siguen `docs/specification.md` §14 y §19.1.
-- El workflow `.github/workflows/release.yml` se dispara por tag `v*` (o `workflow_dispatch` con `tag`) y genera un GitHub Release en borrador con artefactos y `SHA256SUMS.txt`.
-- La publicación del release es manual.
+- El workflow `.github/workflows/release.yml` se dispara por tag `v*` (o `workflow_dispatch` con `tag`) y publica automáticamente un GitHub Release con artefactos y `SHA256SUMS.txt`.
+- Pushear el tag es la acción que dispara la publicación; no se realiza sin confirmación explícita.
 
 ## Seguridad
 
