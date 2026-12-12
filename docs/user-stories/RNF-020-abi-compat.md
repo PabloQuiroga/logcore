@@ -4,7 +4,7 @@
 
 - **Requisito:** RNF-020
 - **Fuente:** `docs/specification.md` §13 (RNF-020)
-- **Estado:** En progreso (CI local verde; PR pendiente)
+- **Estado:** Implementada (CI verde, mergeada en develop, PR #56)
 - **Rama:** `rnf/RNF-020-abi-compat`
 - **Diseño:** `docs/abi/README.md`
 - **ADR:** —
