@@ -6,7 +6,7 @@ int main() {
     Logger *logger = NULL;
     Sink *sink = NULL;
     LogResult result = LOG_RESULT_NOT_EXECUTED;
-    LogDiagnostic diagnostic = {0};
+    LogDiagnostic diagnostic{};
 
     if (logcore_logger_create(&logger) != LOG_STATUS_OK) return 1;
     if (logcore_console_sink_create(&sink) != LOG_STATUS_OK) return 2;
