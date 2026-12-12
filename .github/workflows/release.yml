@@ -61,7 +61,7 @@ jobs:
             -B build
             -DCMAKE_BUILD_TYPE=Release
             -DBUILD_SHARED_LIBS=${{ matrix.shared }}
-            -DLOGCORE_BUILD_TESTS=ON
+            -DLOGCORE_BUILD_TESTS=ON -DLOGCORE_ENABLE_STRICT_WARNINGS=ON -DLOGCORE_WARNINGS_AS_ERRORS=ON
             -DCMAKE_INSTALL_PREFIX="${{ github.workspace }}/stage"
           )
           if [[ "${{ runner.os }}" != "Windows" ]]; then

@@ -58,6 +58,8 @@ cmake -S "$repo_root" -B "$build_dir" \
   -DCMAKE_BUILD_TYPE=RelWithDebInfo \
   -DBUILD_SHARED_LIBS=ON \
   -DLOGCORE_BUILD_TESTS=OFF \
+  -DLOGCORE_ENABLE_STRICT_WARNINGS=ON \
+  -DLOGCORE_WARNINGS_AS_ERRORS=ON \
   -DCMAKE_C_COMPILER="$compiler"
 cmake --build "$build_dir" --config Release --parallel
 

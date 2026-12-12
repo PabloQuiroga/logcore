@@ -12,6 +12,8 @@ include(CMakePackageConfigHelpers)
 option(BUILD_SHARED_LIBS "Build LogCore as a shared library" OFF)
 option(LOGCORE_BUILD_TESTS "Build LogCore tests" OFF)
 option(LOGCORE_BUILD_BENCHMARKS "Build LogCore benchmarks (not run in CI)" OFF)
+option(LOGCORE_ENABLE_STRICT_WARNINGS "Enable strict compiler warnings for LogCore targets" ON)
+option(LOGCORE_WARNINGS_AS_ERRORS "Treat warnings as errors for LogCore targets" OFF)
 set(LOGCORE_SANITIZERS "" CACHE STRING "Semicolon/comma-separated sanitizers: address, undefined, thread")
 set_property(CACHE LOGCORE_SANITIZERS PROPERTY STRINGS "" "address" "undefined" "address;undefined" "thread")
 option(LOGCORE_ENABLE_COVERAGE "Enable code coverage instrumentation (GCC/Clang)" OFF)
@@ -78,6 +80,20 @@ add_library(logcore
   src/internal/logcore_record.c
 )
 add_library(LogCore::LogCore ALIAS logcore)
+
+if(LOGCORE_ENABLE_STRICT_WARNINGS)
+  if(MSVC)
+    target_compile_options(logcore PRIVATE /W4)
+    if(LOGCORE_WARNINGS_AS_ERRORS)
+      target_compile_options(logcore PRIVATE /WX)
+    endif()
+  else()
+    target_compile_options(logcore PRIVATE -Wall -Wextra -Wpedantic)
+    if(LOGCORE_WARNINGS_AS_ERRORS)
+      target_compile_options(logcore PRIVATE -Werror)
+    endif()
+  endif()
+endif()
 
 # Internal test-only support: exposes src/ headers for hook configuration.
 # Hook implementations live in logcore; tests must also link LogCore::LogCore.

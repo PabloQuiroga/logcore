@@ -58,6 +58,8 @@ cmake -S "$repo_root" -B "$build_dir" \
   -DBUILD_SHARED_LIBS=OFF \
   -DLOGCORE_BUILD_TESTS=ON \
   -DLOGCORE_ENABLE_COVERAGE=ON \
+  -DLOGCORE_ENABLE_STRICT_WARNINGS=ON \
+  -DLOGCORE_WARNINGS_AS_ERRORS=ON \
   -DCMAKE_C_COMPILER="$compiler"
 cmake --build "$build_dir" --config "$build_type" --parallel
 ctest --test-dir "$build_dir" -C "$build_type" --output-on-failure

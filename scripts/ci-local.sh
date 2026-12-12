@@ -195,6 +195,8 @@ run_native_pipeline() {
     -DCMAKE_BUILD_TYPE="$build_type"
     -DBUILD_SHARED_LIBS="$shared"
     -DLOGCORE_BUILD_TESTS=ON
+    -DLOGCORE_ENABLE_STRICT_WARNINGS=ON
+    -DLOGCORE_WARNINGS_AS_ERRORS=ON
     -DCMAKE_C_COMPILER="$compiler"
   )
   if [[ -n "$cmake_sanitizers" ]]; then
@@ -312,6 +314,8 @@ for compiler in gcc clang; do
         -DCMAKE_BUILD_TYPE="$build_type"
         -DBUILD_SHARED_LIBS="$shared"
         -DLOGCORE_BUILD_TESTS=ON
+        -DLOGCORE_ENABLE_STRICT_WARNINGS=ON
+        -DLOGCORE_WARNINGS_AS_ERRORS=ON
         -DCMAKE_C_COMPILER="$compiler"
       )
       if [[ -n "${SANITIZERS:-}" ]]; then
