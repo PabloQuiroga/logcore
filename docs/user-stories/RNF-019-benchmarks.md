@@ -4,7 +4,7 @@
 
 - **Requisito:** RNF-019
 - **Fuente:** `docs/specification.md` §13 (RNF-019)
-- **Estado:** En progreso (CI local verde; PR pendiente)
+- **Estado:** Implementada (CI verde, mergeada en develop, PR #55)
 - **Rama:** `rnf/RNF-019-benchmarks`
 - **Diseño:** `docs/design/core-logger.md`, `docs/design/sinks.md`
 - **ADR:** —
