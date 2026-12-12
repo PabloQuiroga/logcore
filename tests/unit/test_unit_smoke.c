@@ -1,6 +1,6 @@
 #include "unity.h"
 
-/* N/A: infrastructure-only smoke test. It does not verify any RF/RNF. */
+/* TRACEABILITY: exempt - infrastructure-only smoke test; does not verify any RF/RNF. */
 
 void setUp(void) {
 }
