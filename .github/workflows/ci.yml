@@ -253,3 +253,14 @@ jobs:
 
       - name: ABI check
         run: bash scripts/abi-check.sh --check --build-dir build-abi --compiler gcc --baseline abi/linux-x86_64-gcc.major0.xml
+
+  traceability:
+    name: traceability
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Check traceability
+        run: python3 scripts/check-traceability.py

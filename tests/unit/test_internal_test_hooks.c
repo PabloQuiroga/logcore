@@ -1,3 +1,4 @@
+/* TRACEABILITY: exempt - test infrastructure hooks; supports RF/RNF tests but is not a product requirement test. */
 #include "unity.h"
 #include "internal/logcore_test_hooks.h"
 #include "internal/logcore_internal_alloc.h"
