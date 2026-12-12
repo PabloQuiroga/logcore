@@ -180,8 +180,8 @@ jobs:
           cmake -S . -B build \
             -DCMAKE_BUILD_TYPE=Debug \
             -DBUILD_SHARED_LIBS=OFF \
-            -DLOGCORE_BUILD_TESTS=ON
-            -DLOGCORE_ENABLE_STRICT_WARNINGS=ON
+            -DLOGCORE_BUILD_TESTS=ON \
+            -DLOGCORE_ENABLE_STRICT_WARNINGS=ON \
             -DLOGCORE_WARNINGS_AS_ERRORS=ON \
             -DLOGCORE_SANITIZERS="${{ matrix.sanitizer }}" \
             -DCMAKE_C_COMPILER=${{ matrix.platform.cc }}
@@ -212,8 +212,8 @@ jobs:
           cmake -S . -B build \
             -DCMAKE_BUILD_TYPE=Debug \
             -DBUILD_SHARED_LIBS=OFF \
-            -DLOGCORE_BUILD_TESTS=ON
-            -DLOGCORE_ENABLE_STRICT_WARNINGS=ON
+            -DLOGCORE_BUILD_TESTS=ON \
+            -DLOGCORE_ENABLE_STRICT_WARNINGS=ON \
             -DLOGCORE_WARNINGS_AS_ERRORS=ON \
             -DLOGCORE_ENABLE_COVERAGE=ON \
             -DCMAKE_C_COMPILER=gcc
