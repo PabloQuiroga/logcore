@@ -235,15 +235,6 @@ static LogStatus logcore_internal_reserved_paths_mutex_unlock(void) {
     return logcore_platform_mutex_unlock(g_reserved_paths_mutex);
 }
 
-static bool logcore_internal_normalized_path_reserved(const char *normalized) {
-    for (size_t i = 0; i < g_reserved_paths_count; i++) {
-        if (strcmp(g_reserved_paths[i], normalized) == 0) {
-            return true;
-        }
-    }
-    return false;
-}
-
 static LogStatus logcore_internal_reserved_paths_reserve(const char *normalized, bool *out_conflict) {
     *out_conflict = false;
     LogStatus lock_status = logcore_internal_reserved_paths_mutex_lock();
