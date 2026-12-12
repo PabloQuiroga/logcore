@@ -341,7 +341,7 @@ static char *logcore_internal_normalize_path(const char *path) {
         const size_t len = strlen(cwd) + strlen(path) + 2U;
         full = (char *)logcore_internal_alloc(len);
         if (full != NULL) {
-            sprintf(full, "%s/%s", cwd, path);
+            snprintf(full, len, "%s/%s", cwd, path);
         }
     }
     if (full == NULL) {

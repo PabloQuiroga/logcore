@@ -81,6 +81,10 @@ add_library(logcore
 )
 add_library(LogCore::LogCore ALIAS logcore)
 
+if(MSVC)
+  target_compile_definitions(logcore PRIVATE _CRT_SECURE_NO_WARNINGS)
+endif()
+
 if(LOGCORE_ENABLE_STRICT_WARNINGS)
   if(MSVC)
     target_compile_options(logcore PRIVATE /W4)
