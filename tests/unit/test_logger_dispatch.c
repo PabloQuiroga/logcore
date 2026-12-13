@@ -91,7 +91,7 @@ static void test_dispatch_formats_and_writes_to_custom_sink(void) {
     TEST_ASSERT_EQUAL_INT(LOG_STATUS_OK, logcore_logger_add_sink(logger, &sink));
 
     TEST_ASSERT_EQUAL_INT(LOG_STATUS_OK,
-        logcore_logger_log(logger, LOG_LEVEL_INFO, &result, NULL, "Connection %s", "established"));
+                          logcore_logger_log(logger, LOG_LEVEL_INFO, &result, NULL, "Connection %s", "established"));
     TEST_ASSERT_EQUAL_INT(LOG_RESULT_OK, result);
     TEST_ASSERT_EQUAL_INT(1, cap.write_calls);
     TEST_ASSERT_EQUAL_INT(1, cap.flush_calls);
@@ -113,7 +113,7 @@ static void test_dispatch_omits_logger_name_when_absent(void) {
     TEST_ASSERT_EQUAL_INT(LOG_STATUS_OK, logcore_logger_add_sink(logger, &sink));
 
     TEST_ASSERT_EQUAL_INT(LOG_STATUS_OK,
-        logcore_logger_log(logger, LOG_LEVEL_WARN, &result, NULL, "hello"));
+                          logcore_logger_log(logger, LOG_LEVEL_WARN, &result, NULL, "hello"));
     TEST_ASSERT_EQUAL_INT(LOG_RESULT_OK, result);
     TEST_ASSERT_EQUAL_STRING("2026-11-23T08:15:30.125Z [WARN] hello\n", cap.last_record);
 
@@ -132,7 +132,7 @@ static void test_dispatch_filtered_by_sink_level_returns_filtered_without_callba
     TEST_ASSERT_EQUAL_INT(LOG_STATUS_OK, logcore_logger_add_sink(logger, &sink));
 
     TEST_ASSERT_EQUAL_INT(LOG_STATUS_OK,
-        logcore_logger_log(logger, LOG_LEVEL_INFO, &result, NULL, "hello"));
+                          logcore_logger_log(logger, LOG_LEVEL_INFO, &result, NULL, "hello"));
     TEST_ASSERT_EQUAL_INT(LOG_RESULT_FILTERED, result);
     TEST_ASSERT_EQUAL_INT(0, cap.write_calls);
     TEST_ASSERT_EQUAL_INT(0, cap.flush_calls);
@@ -160,7 +160,7 @@ static void test_dispatch_write_failure_reports_sink_failure_and_continues(void)
     TEST_ASSERT_EQUAL_INT(LOG_STATUS_OK, logcore_logger_add_sink(logger, &sink2));
 
     TEST_ASSERT_EQUAL_INT(LOG_STATUS_OK,
-        logcore_logger_log(logger, LOG_LEVEL_INFO, &result, &diag, "hello"));
+                          logcore_logger_log(logger, LOG_LEVEL_INFO, &result, &diag, "hello"));
     TEST_ASSERT_EQUAL_INT(LOG_RESULT_SINK_FAILURE, result);
     TEST_ASSERT_EQUAL_INT(1, cap1.write_calls);
     TEST_ASSERT_EQUAL_INT(0, cap1.flush_calls); /* no flush after failed write */
@@ -189,7 +189,7 @@ static void test_dispatch_flush_failure_reports_sink_failure(void) {
     TEST_ASSERT_EQUAL_INT(LOG_STATUS_OK, logcore_logger_add_sink(logger, &sink));
 
     TEST_ASSERT_EQUAL_INT(LOG_STATUS_OK,
-        logcore_logger_log(logger, LOG_LEVEL_INFO, &result, &diag, "hello"));
+                          logcore_logger_log(logger, LOG_LEVEL_INFO, &result, &diag, "hello"));
     TEST_ASSERT_EQUAL_INT(LOG_RESULT_SINK_FAILURE, result);
     TEST_ASSERT_EQUAL_INT(1, cap.write_calls);
     TEST_ASSERT_EQUAL_INT(1, cap.flush_calls);
@@ -211,7 +211,7 @@ static void test_dispatch_timestamp_failure_returns_platform_failure_no_write(vo
     TEST_ASSERT_EQUAL_INT(LOG_STATUS_OK, logcore_logger_add_sink(logger, &sink));
 
     TEST_ASSERT_EQUAL_INT(LOG_STATUS_PLATFORM_FAILURE,
-        logcore_logger_log(logger, LOG_LEVEL_INFO, &result, NULL, "hello"));
+                          logcore_logger_log(logger, LOG_LEVEL_INFO, &result, NULL, "hello"));
     TEST_ASSERT_EQUAL_INT(LOG_RESULT_PLATFORM_FAILURE, result);
     TEST_ASSERT_EQUAL_INT(0, cap.write_calls);
 
@@ -230,7 +230,7 @@ static void test_dispatch_logger_level_filters_before_timestamp(void) {
     TEST_ASSERT_EQUAL_INT(LOG_STATUS_OK, logcore_logger_add_sink(logger, &sink));
 
     TEST_ASSERT_EQUAL_INT(LOG_STATUS_OK,
-        logcore_logger_log(logger, LOG_LEVEL_INFO, &result, NULL, "hello"));
+                          logcore_logger_log(logger, LOG_LEVEL_INFO, &result, NULL, "hello"));
     TEST_ASSERT_EQUAL_INT(LOG_RESULT_FILTERED, result);
     TEST_ASSERT_EQUAL_INT(0, cap.write_calls);
 

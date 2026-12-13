@@ -12,7 +12,6 @@
 LOGCORE_TEST_API LogStatus logcore_internal_timestamp_format_utc(
     const LogCoreUtcTime *utc,
     char *buffer,
-    size_t buffer_size
-);
+    size_t buffer_size);
 
 #endif /* LOGCORE_TIMESTAMP_H */

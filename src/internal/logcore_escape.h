@@ -17,7 +17,6 @@ LOGCORE_TEST_API LogStatus logcore_internal_escape(
     size_t input_len,
     char *output,
     size_t output_size,
-    size_t *out_required_size
-);
+    size_t *out_required_size);
 
 #endif /* LOGCORE_ESCAPE_H */

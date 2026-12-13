@@ -8,12 +8,12 @@
 #include <string.h>
 
 #if defined(_WIN32)
-  #ifndef WIN32_LEAN_AND_MEAN
-    #define WIN32_LEAN_AND_MEAN
-  #endif
-  #include <direct.h>
+#ifndef WIN32_LEAN_AND_MEAN
+#define WIN32_LEAN_AND_MEAN
+#endif
+#include <direct.h>
 #else
-  #include <unistd.h>
+#include <unistd.h>
 #endif
 
 typedef struct {
@@ -75,8 +75,7 @@ static LogLevel logcore_internal_console_record_level(const char *record, size_t
     }
     const size_t len = i - start;
     static const char *const level_names[6] = {
-        "TRACE", "DEBUG", "INFO", "WARN", "ERROR", "FATAL"
-    };
+        "TRACE", "DEBUG", "INFO", "WARN", "ERROR", "FATAL"};
     for (int level = 0; level < 6; level++) {
         if (strlen(level_names[level]) == len && strncmp(record + start, level_names[level], len) == 0) {
             return (LogLevel)level;
@@ -686,8 +685,7 @@ LogStatus logcore_custom_sink_create(
     LogSinkFlushFn flush,
     LogSinkDestroyFn destroy,
     void *user_data,
-    Sink **out_sink
-) {
+    Sink **out_sink) {
     if (out_sink != NULL) {
         *out_sink = NULL;
     }
@@ -803,8 +801,7 @@ LogStatus logcore_file_sink_destroy(Sink **sink) {
 LogStatus logcore_file_sink_create(
     const char *path,
     bool append,
-    Sink **out_sink
-) {
+    Sink **out_sink) {
     if (out_sink == NULL) {
         return LOG_STATUS_INVALID_ARGUMENT;
     }

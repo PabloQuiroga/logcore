@@ -7,10 +7,10 @@
  * part of the public headers.
  */
 #if defined(LOGCORE_TEST_HOOKS_EXPORT)
-  #include "logcore/export.h"
-  #define LOGCORE_TEST_API LOGCORE_API
+#include "logcore/export.h"
+#define LOGCORE_TEST_API LOGCORE_API
 #else
-  #define LOGCORE_TEST_API
+#define LOGCORE_TEST_API
 #endif
 
 #endif /* LOGCORE_TEST_API_H */

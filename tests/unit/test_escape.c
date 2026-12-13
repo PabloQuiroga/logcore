@@ -4,8 +4,10 @@
 #include <stddef.h>
 #include <string.h>
 
-void setUp(void) {}
-void tearDown(void) {}
+void setUp(void) {
+}
+void tearDown(void) {
+}
 
 static void test_escape_backslash(void) {
     char out[8];

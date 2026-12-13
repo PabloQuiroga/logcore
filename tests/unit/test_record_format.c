@@ -6,8 +6,10 @@
 
 /* RF-009 — fixed record format. */
 
-void setUp(void) {}
-void tearDown(void) {}
+void setUp(void) {
+}
+void tearDown(void) {
+}
 
 static void test_format_with_name(void) {
     char out[128];
@@ -21,13 +23,11 @@ static void test_format_with_name(void) {
         22,
         out,
         sizeof(out),
-        &req
-    );
+        &req);
     TEST_ASSERT_EQUAL_INT(LOG_STATUS_OK, st);
     TEST_ASSERT_EQUAL_STRING(
         "2026-11-23T08:15:30.125Z [INFO] [network] Connection established\n",
-        out
-    );
+        out);
     TEST_ASSERT_EQUAL_UINT64((unsigned long long)strlen(out) + 1U, (unsigned long long)req);
 }
 
@@ -43,8 +43,7 @@ static void test_format_without_name(void) {
         5,
         out,
         sizeof(out),
-        &req
-    );
+        &req);
     TEST_ASSERT_EQUAL_INT(LOG_STATUS_OK, st);
     TEST_ASSERT_EQUAL_STRING("2026-11-23T08:15:30.125Z [WARN] hello\n", out);
     TEST_ASSERT_EQUAL_UINT64((unsigned long long)strlen(out) + 1U, (unsigned long long)req);
@@ -63,13 +62,11 @@ static void test_format_escapes_name_and_message(void) {
         6,
         out,
         sizeof(out),
-        NULL
-    );
+        NULL);
     TEST_ASSERT_EQUAL_INT(LOG_STATUS_OK, st);
     TEST_ASSERT_EQUAL_STRING(
         "2026-11-23T08:15:30.125Z [ERROR] [net\\nwork] a\\tb\\\\c\\r\n",
-        out
-    );
+        out);
 }
 
 static void test_format_preserves_high_bytes_and_nul_escape(void) {
@@ -85,13 +82,11 @@ static void test_format_preserves_high_bytes_and_nul_escape(void) {
         5,
         out,
         sizeof(out),
-        NULL
-    );
+        NULL);
     TEST_ASSERT_EQUAL_INT(LOG_STATUS_OK, st);
     TEST_ASSERT_EQUAL_STRING(
         "2026-11-23T08:15:30.125Z [DEBUG] [n\x80m] ok\xFF\\x00!\n",
-        out
-    );
+        out);
 }
 
 static void test_format_buffer_too_small_no_partial_write(void) {
@@ -107,8 +102,7 @@ static void test_format_buffer_too_small_no_partial_write(void) {
         22,
         out,
         sizeof(out),
-        &req
-    );
+        &req);
     TEST_ASSERT_EQUAL_INT(LOG_STATUS_BUFFER_TOO_SMALL, st);
     TEST_ASSERT_EQUAL_CHAR('X', out[0]); /* no partial write */
     TEST_ASSERT_TRUE(req > sizeof(out));
@@ -118,18 +112,21 @@ static void test_format_invalid_args(void) {
     char out[64];
     size_t req = 0;
     TEST_ASSERT_EQUAL_INT(LOG_STATUS_INVALID_ARGUMENT,
-        logcore_internal_record_format(NULL, LOG_LEVEL_INFO, NULL, 0, "m", 1, out, sizeof(out), &req));
+                          logcore_internal_record_format(NULL, LOG_LEVEL_INFO, NULL, 0, "m", 1, out, sizeof(out), &req));
     TEST_ASSERT_EQUAL_INT(LOG_STATUS_INVALID_ARGUMENT,
-        logcore_internal_record_format("2026-11-23T08:15:30.125Z", (LogLevel)99, NULL, 0, "m", 1, out, sizeof(out), &req));
+                          logcore_internal_record_format("2026-11-23T08:15:30.125Z", (LogLevel)99, NULL, 0, "m", 1, out, sizeof(out), &req));
     TEST_ASSERT_EQUAL_INT(LOG_STATUS_INVALID_ARGUMENT,
-        logcore_internal_record_format("2026-11-23T08:15:30.125Z", LOG_LEVEL_INFO, NULL, 0, NULL, 1, out, sizeof(out), &req));
+                          logcore_internal_record_format("2026-11-23T08:15:30.125Z", LOG_LEVEL_INFO, NULL, 0, NULL, 1, out, sizeof(out), &req));
     TEST_ASSERT_EQUAL_INT(LOG_STATUS_INVALID_ARGUMENT,
-        logcore_internal_record_format("2026-11-23T08:15:30.125Z", LOG_LEVEL_INFO, NULL, 0, "m", 1, NULL, sizeof(out), &req));
+                          logcore_internal_record_format("2026-11-23T08:15:30.125Z", LOG_LEVEL_INFO, NULL, 0, "m", 1, NULL, sizeof(out), &req));
 }
 
 static void test_format_all_levels(void) {
     char out[128];
-    struct { LogLevel level; const char *name; } cases[] = {
+    struct {
+        LogLevel level;
+        const char *name;
+    } cases[] = {
         {LOG_LEVEL_TRACE, "TRACE"},
         {LOG_LEVEL_DEBUG, "DEBUG"},
         {LOG_LEVEL_INFO, "INFO"},

@@ -8,13 +8,20 @@
 
 static const char *logcore_internal_level_name(LogLevel level) {
     switch (level) {
-        case LOG_LEVEL_TRACE: return "TRACE";
-        case LOG_LEVEL_DEBUG: return "DEBUG";
-        case LOG_LEVEL_INFO:  return "INFO";
-        case LOG_LEVEL_WARN:  return "WARN";
-        case LOG_LEVEL_ERROR: return "ERROR";
-        case LOG_LEVEL_FATAL: return "FATAL";
-        default: return NULL;
+        case LOG_LEVEL_TRACE:
+            return "TRACE";
+        case LOG_LEVEL_DEBUG:
+            return "DEBUG";
+        case LOG_LEVEL_INFO:
+            return "INFO";
+        case LOG_LEVEL_WARN:
+            return "WARN";
+        case LOG_LEVEL_ERROR:
+            return "ERROR";
+        case LOG_LEVEL_FATAL:
+            return "FATAL";
+        default:
+            return NULL;
     }
 }
 
@@ -31,8 +38,7 @@ static void logcore_internal_put_char(char *out, size_t *pos, char c) {
 static LogStatus logcore_internal_escape_measure(
     const char *input,
     size_t input_len,
-    size_t *out_required
-) {
+    size_t *out_required) {
     LogStatus st = logcore_internal_escape(input, input_len, NULL, 0, out_required);
     if (st == LOG_STATUS_BUFFER_TOO_SMALL) {
         return LOG_STATUS_OK;
@@ -49,8 +55,7 @@ LOGCORE_TEST_API LogStatus logcore_internal_record_format(
     size_t message_len,
     char *out,
     size_t out_size,
-    size_t *out_required_size
-) {
+    size_t *out_required_size) {
     const char *level_name = NULL;
     size_t escaped_name_len = 0;
     size_t escaped_msg_len = 0;

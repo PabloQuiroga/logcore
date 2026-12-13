@@ -31,7 +31,6 @@ LOGCORE_TEST_API LogStatus logcore_internal_record_format(
     size_t message_len,
     char *out,
     size_t out_size,
-    size_t *out_required_size
-);
+    size_t *out_required_size);
 
 #endif /* LOGCORE_RECORD_H */

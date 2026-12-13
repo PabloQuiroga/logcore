@@ -11,18 +11,18 @@
 #include <string.h>
 
 #if defined(_WIN32)
-  #ifndef WIN32_LEAN_AND_MEAN
-    #define WIN32_LEAN_AND_MEAN
-  #endif
-  #include <windows.h>
-  #include <io.h>
-  #include <fcntl.h>
+#ifndef WIN32_LEAN_AND_MEAN
+#define WIN32_LEAN_AND_MEAN
+#endif
+#include <windows.h>
+#include <io.h>
+#include <fcntl.h>
 #else
-  #include <pthread.h>
-  #include <unistd.h>
-  #include <fcntl.h>
-  #include <sched.h>
-  #include <time.h>
+#include <pthread.h>
+#include <unistd.h>
+#include <fcntl.h>
+#include <sched.h>
+#include <time.h>
 #endif
 
 /* RNF-015 — concurrent logging on the same Logger. */

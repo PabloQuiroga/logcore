@@ -9,12 +9,12 @@
 #include <string.h>
 
 #if defined(_WIN32)
-  #ifndef WIN32_LEAN_AND_MEAN
-    #define WIN32_LEAN_AND_MEAN
-  #endif
-  #include <windows.h>
+#ifndef WIN32_LEAN_AND_MEAN
+#define WIN32_LEAN_AND_MEAN
+#endif
+#include <windows.h>
 #else
-  #include <pthread.h>
+#include <pthread.h>
 #endif
 
 /* RNF-016 — stress test: N threads x M messages, no unexpected loss/corruption. */
@@ -113,7 +113,8 @@ void tearDown(void) {
 }
 
 static void test_stress_concurrent_log_calls_no_loss(void) {
-    enum { N_THREADS = 4, M_MESSAGES = 500 };
+    enum { N_THREADS = 4,
+           M_MESSAGES = 500 };
     Logger *logger = NULL;
     Sink *sink = NULL;
     StressSinkCtx ctx;
