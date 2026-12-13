@@ -254,6 +254,22 @@ jobs:
       - name: ABI check
         run: bash scripts/abi-check.sh --check --build-dir build-abi --compiler gcc --baseline abi/linux-x86_64-gcc.major0.xml
 
+  format:
+    name: format (clang-format)
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Install clang-format
+        run: sudo apt-get update && sudo apt-get install -y --no-install-recommends clang-format-18
+
+      - name: Check formatting
+        env:
+          CLANG_FORMAT: clang-format-18
+        run: bash scripts/format-check.sh
+
   traceability:
     name: traceability
     runs-on: ubuntu-latest
