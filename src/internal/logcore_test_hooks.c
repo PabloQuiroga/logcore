@@ -15,10 +15,9 @@ static void logcore_default_dealloc(void *ptr, void *user_data) {
 static LogCoreTestAllocator g_allocator = {
     logcore_default_alloc,
     logcore_default_dealloc,
-    NULL
-};
+    NULL};
 
-static LogCoreTestPlatformHooks g_platform_hooks = { NULL, NULL, NULL, NULL, NULL };
+static LogCoreTestPlatformHooks g_platform_hooks = {NULL, NULL, NULL, NULL, NULL};
 
 LOGCORE_TEST_API int logcore_test_set_allocator(const LogCoreTestAllocator *allocator) {
     if (allocator == NULL || allocator->alloc == NULL || allocator->dealloc == NULL) {

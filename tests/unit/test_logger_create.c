@@ -122,7 +122,7 @@ static void test_create_produces_independent_instances(void) {
 
 static void test_create_oom_does_not_publish_partial_instance(void) {
     AllocSpy spy = {0, 0, 1};
-    LogCoreTestAllocator alloc = { spy_alloc, spy_dealloc, &spy };
+    LogCoreTestAllocator alloc = {spy_alloc, spy_dealloc, &spy};
     Logger *logger = (Logger *)(uintptr_t)0x1;
 
     TEST_ASSERT_TRUE(logcore_test_set_allocator(&alloc));
@@ -135,9 +135,9 @@ static void test_create_oom_does_not_publish_partial_instance(void) {
 
 static void test_create_mutex_init_failure_releases_partial_resources(void) {
     AllocSpy spy = {0, 0, SIZE_MAX};
-    LogCoreTestAllocator alloc = { spy_alloc, spy_dealloc, &spy };
+    LogCoreTestAllocator alloc = {spy_alloc, spy_dealloc, &spy};
     int mutex_init_calls = 0;
-    LogCoreTestPlatformHooks hooks = { fail_mutex_init, &mutex_init_calls };
+    LogCoreTestPlatformHooks hooks = {fail_mutex_init, &mutex_init_calls};
     Logger *logger = (Logger *)(uintptr_t)0x1;
 
     TEST_ASSERT_TRUE(logcore_test_set_allocator(&alloc));

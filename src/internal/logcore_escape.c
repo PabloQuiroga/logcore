@@ -84,8 +84,7 @@ LogStatus logcore_internal_escape(
     size_t input_len,
     char *output,
     size_t output_size,
-    size_t *out_required_size
-) {
+    size_t *out_required_size) {
     if (out_required_size == NULL) {
         return LOG_STATUS_INVALID_ARGUMENT;
     }

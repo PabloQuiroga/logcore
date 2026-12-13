@@ -80,51 +80,42 @@ LOGCORE_API LogStatus logcore_logger_destroy(Logger **logger);
 
 LOGCORE_API LogStatus logcore_logger_set_level(
     Logger *logger,
-    LogLevel level
-);
+    LogLevel level);
 
 LOGCORE_API LogStatus logcore_logger_get_level(
     const Logger *logger,
-    LogLevel *out_level
-);
+    LogLevel *out_level);
 
 LOGCORE_API LogStatus logcore_logger_set_name(
     Logger *logger,
-    const char *name
-);
+    const char *name);
 
 LOGCORE_API LogStatus logcore_logger_get_name(
     const Logger *logger,
-    const char **out_name
-);
+    const char **out_name);
 
 LOGCORE_API LogStatus logcore_logger_copy_name(
     const Logger *logger,
     char *buffer,
     size_t buffer_size,
-    size_t *out_required_size
-);
+    size_t *out_required_size);
 
 LOGCORE_API LogStatus logcore_logger_get_sink_count(
     const Logger *logger,
-    size_t *out_count
-);
+    size_t *out_count);
 
 LOGCORE_API LogStatus logcore_logger_get_sink(
     const Logger *logger,
     size_t index,
-    const Sink **out_sink
-);
+    const Sink **out_sink);
 
 LOGCORE_API LogStatus logcore_logger_add_sink(
     Logger *logger,
-    Sink **sink
-);
+    Sink **sink);
 
 LOGCORE_API LogStatus logcore_logger_is_active(
     const Logger *logger,
-    bool *out_is_active
-);
+    bool *out_is_active);
 
 LOGCORE_API LogStatus logcore_logger_log(
     Logger *logger,
@@ -132,15 +123,13 @@ LOGCORE_API LogStatus logcore_logger_log(
     LogResult *out_result,
     LogDiagnostic *out_diagnostic,
     const char *format,
-    ...
-);
+    ...);
 
 LOGCORE_API LogStatus logcore_logger_log_simple(
     Logger *logger,
     LogLevel level,
     const char *format,
-    ...
-);
+    ...);
 
 #ifndef LOGCORE_DISABLE_TRACE
 #define LOGCORE_TRACE(logger, ...) logcore_logger_log_simple((logger), LOG_LEVEL_TRACE, __VA_ARGS__)

@@ -6,13 +6,13 @@
 #include <stdlib.h>
 
 #if defined(_WIN32)
-  #ifndef WIN32_LEAN_AND_MEAN
-    #define WIN32_LEAN_AND_MEAN
-  #endif
-  #include <windows.h>
+#ifndef WIN32_LEAN_AND_MEAN
+#define WIN32_LEAN_AND_MEAN
+#endif
+#include <windows.h>
 #else
-  #include <pthread.h>
-  #include <time.h>
+#include <pthread.h>
+#include <time.h>
 #endif
 
 /* RNF-019 — simple reproducible microbenchmarks (no CI gate). */
@@ -50,13 +50,17 @@ static void print_result(const char *name, uint64_t ns, size_t ops) {
 
 static int bench_single(size_t sink_count, size_t messages, int filtered) {
     Logger *logger = NULL;
-    if (logcore_logger_create(&logger) != LOG_STATUS_OK) return 1;
-    if (logcore_logger_set_level(logger, filtered ? LOG_LEVEL_ERROR : LOG_LEVEL_TRACE) != LOG_STATUS_OK) return 2;
+    if (logcore_logger_create(&logger) != LOG_STATUS_OK)
+        return 1;
+    if (logcore_logger_set_level(logger, filtered ? LOG_LEVEL_ERROR : LOG_LEVEL_TRACE) != LOG_STATUS_OK)
+        return 2;
 
     for (size_t i = 0; i < sink_count; i++) {
         Sink *sink = NULL;
-        if (logcore_custom_sink_create(noop_write, NULL, NULL, NULL, &sink) != LOG_STATUS_OK) return 3;
-        if (logcore_logger_add_sink(logger, &sink) != LOG_STATUS_OK) return 4;
+        if (logcore_custom_sink_create(noop_write, NULL, NULL, NULL, &sink) != LOG_STATUS_OK)
+            return 3;
+        if (logcore_logger_add_sink(logger, &sink) != LOG_STATUS_OK)
+            return 4;
     }
 
     LogResult result = LOG_RESULT_NOT_EXECUTED;
@@ -112,14 +116,19 @@ static void *bench_worker(void *arg) {
 
 static int bench_threads(size_t thread_count, size_t messages_per_thread) {
     Logger *logger = NULL;
-    if (logcore_logger_create(&logger) != LOG_STATUS_OK) return 1;
-    if (logcore_logger_set_level(logger, LOG_LEVEL_TRACE) != LOG_STATUS_OK) return 2;
+    if (logcore_logger_create(&logger) != LOG_STATUS_OK)
+        return 1;
+    if (logcore_logger_set_level(logger, LOG_LEVEL_TRACE) != LOG_STATUS_OK)
+        return 2;
     Sink *sink = NULL;
-    if (logcore_custom_sink_create(noop_write, NULL, NULL, NULL, &sink) != LOG_STATUS_OK) return 3;
-    if (logcore_logger_add_sink(logger, &sink) != LOG_STATUS_OK) return 4;
+    if (logcore_custom_sink_create(noop_write, NULL, NULL, NULL, &sink) != LOG_STATUS_OK)
+        return 3;
+    if (logcore_logger_add_sink(logger, &sink) != LOG_STATUS_OK)
+        return 4;
 
     BenchWorker workers[16];
-    if (thread_count > 16) thread_count = 16;
+    if (thread_count > 16)
+        thread_count = 16;
     for (size_t i = 0; i < thread_count; i++) {
         workers[i].logger = logger;
         workers[i].messages = messages_per_thread;
@@ -130,14 +139,17 @@ static int bench_threads(size_t thread_count, size_t messages_per_thread) {
     HANDLE threads[16];
     for (size_t i = 0; i < thread_count; i++) {
         threads[i] = CreateThread(NULL, 0, bench_worker, &workers[i], 0, NULL);
-        if (threads[i] == NULL) return 5;
+        if (threads[i] == NULL)
+            return 5;
     }
     WaitForMultipleObjects((DWORD)thread_count, threads, TRUE, INFINITE);
-    for (size_t i = 0; i < thread_count; i++) CloseHandle(threads[i]);
+    for (size_t i = 0; i < thread_count; i++)
+        CloseHandle(threads[i]);
 #else
     pthread_t threads[16];
     for (size_t i = 0; i < thread_count; i++) {
-        if (pthread_create(&threads[i], NULL, bench_worker, &workers[i]) != 0) return 5;
+        if (pthread_create(&threads[i], NULL, bench_worker, &workers[i]) != 0)
+            return 5;
     }
     for (size_t i = 0; i < thread_count; i++) {
         (void)pthread_join(threads[i], NULL);
@@ -157,12 +169,18 @@ int main(void) {
     printf("LogCore benchmarks (RNF-019)\n");
     printf("messages(single-thread)=%zu\n\n", messages);
 
-    if (bench_single(1, messages, 0) != 0) return 1;
-    if (bench_single(2, messages, 0) != 0) return 2;
-    if (bench_single(4, messages, 0) != 0) return 3;
-    if (bench_single(1, messages, 1) != 0) return 4;
-    if (bench_threads(2, messages / 2) != 0) return 5;
-    if (bench_threads(4, messages / 4) != 0) return 6;
+    if (bench_single(1, messages, 0) != 0)
+        return 1;
+    if (bench_single(2, messages, 0) != 0)
+        return 2;
+    if (bench_single(4, messages, 0) != 0)
+        return 3;
+    if (bench_single(1, messages, 1) != 0)
+        return 4;
+    if (bench_threads(2, messages / 2) != 0)
+        return 5;
+    if (bench_threads(4, messages / 4) != 0)
+        return 6;
 
     printf("\nDone.\n");
     return 0;
