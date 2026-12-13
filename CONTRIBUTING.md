@@ -22,6 +22,7 @@ Las contribuciones deben:
 - Superar las verificaciones obligatorias de CI.
 - Ejecutar sanitizers cuando sea relevante (ASan/UBSan/TSan). Ejemplo local: `./scripts/ci-local.sh --sanitizers asan-ubsan --platform macos --build-type Debug --shared OFF`.
 - Generar cobertura cuando sea relevante (RNF-018). Ejemplo local: `./scripts/coverage-local.sh --compiler clang --build-dir build-coverage`.
+- Mantener el formato C/C++ (`.clang-format`, clang-format 18). Verificación local: `CLANG_FORMAT=clang-format ./scripts/format-check.sh` (o la ruta/binario correspondiente).
 - No incorporar dependencias sin justificación y evaluación previa.
 
 ## Flujo de trabajo
