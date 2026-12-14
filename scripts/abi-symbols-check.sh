@@ -87,6 +87,21 @@ extract_symbols_windows_dumpbin() {
   dumpbin //EXPORTS "$lib" | awk '/^[[:space:]]*[0-9]+[[:space:]]+[0-9A-Fa-f]+[[:space:]]+[0-9A-Fa-f]+[[:space:]]+logcore_/{print $4} /^ *[0-9]+ +[0-9A-Fa-f]+ +logcore_/{print $3}' | LC_ALL=C sort -u
 }
 
+extract_symbols_windows_pe() {
+  local lib="$1"
+  echo "[abi-symbols] using PE export parser" >&2
+  local py=""
+  if command -v python >/dev/null 2>&1; then
+    py="python"
+  elif command -v python3 >/dev/null 2>&1; then
+    py="python3"
+  else
+    echo "python not found for PE export parsing" >&2
+    exit 2
+  fi
+  "$py" "$repo_root/scripts/abi_extract_pe_exports.py" "$lib"
+}
+
 extract_symbols() {
   local lib="$1"
   case "$lib" in
@@ -95,9 +110,16 @@ extract_symbols() {
     *.dll)
       if command -v dumpbin >/dev/null 2>&1; then
         extract_symbols_windows_dumpbin "$lib"
+      elif command -v llvm-nm >/dev/null 2>&1; then
+        local nm_syms
+        nm_syms="$(llvm-nm -g --defined-only "$lib" 2>/dev/null | awk '{print $NF}' | sed 's/^_//' | awk '/^logcore_/{print}' | LC_ALL=C sort -u || true)"
+        if [[ -n "$nm_syms" ]]; then
+          printf '%s\n' "$nm_syms"
+        else
+          extract_symbols_windows_pe "$lib" | LC_ALL=C sort -u
+        fi
       else
-        # fallback: llvm-nm may work
-        "$nm_tool" -g --defined-only "$lib" 2>/dev/null | awk '{print $NF}' | grep '^logcore_' | LC_ALL=C sort -u
+        extract_symbols_windows_pe "$lib" | LC_ALL=C sort -u
       fi
       ;;
     *) echo "Unsupported library format: $lib" >&2; exit 2 ;;
@@ -129,8 +151,9 @@ if [[ -z "$library" || ! -f "$library" ]]; then
 fi
 
 tmp="$(mktemp "${TMPDIR:-/tmp}/logcore-abi-symbols.XXXXXX")"
-trap 'rm -f "$tmp"' EXIT
-extract_symbols "$library" > "$tmp"
+base_tmp="$(mktemp "${TMPDIR:-/tmp}/logcore-abi-baseline.XXXXXX")"
+trap 'rm -f "$tmp" "$base_tmp"' EXIT
+extract_symbols "$library" | tr -d '\r' | LC_ALL=C sort -u > "$tmp"
 
 if [[ ! -s "$tmp" ]]; then
   echo "No exported logcore_* symbols found in $library" >&2
@@ -151,10 +174,11 @@ case "$mode" in
       echo "Generate it with --generate." >&2
       exit 2
     fi
+    tr -d '\r' < "$baseline" | LC_ALL=C sort -u > "$base_tmp"
     echo "== ABI symbols check =="
     echo "Library:  $library"
     echo "Baseline: $baseline"
-    if diff -u "$baseline" "$tmp"; then
+    if diff -u "$base_tmp" "$tmp"; then
       echo "ABI symbols check OK."
     else
       echo "" >&2

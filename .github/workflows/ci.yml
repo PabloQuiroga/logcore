@@ -279,6 +279,31 @@ jobs:
       - name: ABI symbols check
         run: bash scripts/abi-symbols-check.sh --check --baseline abi/macos_arm64-appleclang.symbols.txt --build-dir build-abi
 
+  abi-symbols-windows:
+    name: abi-symbols (windows-msvc, shared)
+    runs-on: windows-latest
+    timeout-minutes: 15
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Configure
+        shell: bash
+        run: |
+          cmake -S . -B build-abi \
+            -DCMAKE_BUILD_TYPE=Release \
+            -DBUILD_SHARED_LIBS=ON \
+            -DLOGCORE_BUILD_TESTS=OFF \
+            -DLOGCORE_ENABLE_STRICT_WARNINGS=ON \
+            -DLOGCORE_WARNINGS_AS_ERRORS=ON
+
+      - name: Build
+        run: cmake --build build-abi --config Release --parallel
+
+      - name: ABI symbols check
+        shell: bash
+        run: bash scripts/abi-symbols-check.sh --check --baseline abi/windows_x86_64-msvc.symbols.txt --build-dir build-abi
+
   format:
     name: format (clang-format)
     runs-on: ubuntu-latest
