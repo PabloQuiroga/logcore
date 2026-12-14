@@ -240,6 +240,47 @@ jobs:
             build/coverage/coverage.filtered.info
             build/coverage/summary.txt
 
+  coverage-windows:
+    name: coverage (windows-msvc)
+    runs-on: windows-latest
+    timeout-minutes: 25
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Install OpenCppCoverage
+        shell: pwsh
+        run: choco install opencppcoverage -y
+
+      - name: Configure
+        shell: bash
+        run: |
+          cmake -S . -B build \
+            -DCMAKE_BUILD_TYPE=Debug \
+            -DBUILD_SHARED_LIBS=OFF \
+            -DLOGCORE_BUILD_TESTS=ON \
+            -DLOGCORE_ENABLE_STRICT_WARNINGS=ON \
+            -DLOGCORE_WARNINGS_AS_ERRORS=ON
+
+      - name: Build
+        run: cmake --build build --config Debug --parallel
+
+      - name: Coverage report
+        shell: pwsh
+        run: |
+          $env:PATH = "C:\Program Files\OpenCppCoverage;$env:PATH"
+          New-Item -ItemType Directory -Force -Path build/coverage | Out-Null
+          $src = (Resolve-Path .).Path
+          OpenCppCoverage.exe --cover_children --export_type "cobertura:build/coverage/coverage.windows.xml" --sources "$src\src" --sources "$src\include" -- ctest --test-dir build -C Debug --output-on-failure
+          if (-not (Test-Path build/coverage/coverage.windows.xml)) { throw "coverage report not generated" }
+
+      - name: Upload coverage artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: coverage-windows-msvc
+          path: |
+            build/coverage/coverage.windows.xml
+
   abi:
     name: abi (linux-gcc, shared)
     runs-on: ubuntu-latest
