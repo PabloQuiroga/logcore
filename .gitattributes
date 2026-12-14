@@ -1,0 +1,4 @@
+# Ensure shell scripts and ABI baselines keep LF line endings (Windows CI runs bash).
+*.sh text eol=lf
+scripts/*.sh text eol=lf
+abi/** text eol=lf
