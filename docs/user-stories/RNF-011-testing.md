@@ -4,7 +4,7 @@
 
 - **Requisito:** RNF-011
 - **Fuente:** `docs/specification.md` §12 (RNF-011)
-- **Estado:** Criterio medible definido; verificación informativa en CI
+- **Estado:** Implementada (criterio informativo en CI; PR #73 mergeado en develop)
 - **Rama:** `rnf/RNF-011-testing`
 - **Diseño:** `docs/design/core-logger.md`
 - **ADR:** —
