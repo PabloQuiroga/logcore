@@ -152,6 +152,34 @@ jobs:
       - name: Test
         run: ctest --test-dir build -C Debug --output-on-failure
 
+  install-consumer:
+    name: install-consumer (${{ matrix.platform.name }}, Release, shared=${{ matrix.shared }})
+    runs-on: ${{ matrix.platform.os }}
+    timeout-minutes: 15
+    strategy:
+      fail-fast: false
+      max-parallel: 8
+      matrix:
+        platform:
+          - { os: macos-latest, name: macos-appleclang, cc: clang }
+          - { os: ubuntu-latest, name: linux-gcc, cc: gcc }
+          - { os: ubuntu-latest, name: linux-clang, cc: clang }
+          - { os: windows-latest, name: windows-msvc, cc: cl }
+        shared: [OFF, ON]
+
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Install and run independent C/C++ consumers
+        shell: bash
+        run: |
+          bash scripts/install-consumer-smoke.sh \
+            --build-dir build-install \
+            --install-dir "${{ github.workspace }}/install" \
+            --shared "${{ matrix.shared }}" \
+            --compiler "${{ matrix.platform.cc }}"
+
   sanitizers:
     name: sanitizers (${{ matrix.platform.name }}, ${{ matrix.sanitizer }})
     runs-on: ${{ matrix.platform.os }}
