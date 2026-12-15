@@ -20,7 +20,7 @@ para saber qué partes de la API y qué escenarios críticos están cubiertos si
 
 La especificación (RNF-011) exige objetivos de cobertura y validación, y RNF-018 define las herramientas de medición. Este documento registra **cómo se verifica** sin introducir un gate de porcentaje:
 
-1. **Funciones públicas ejecutadas (objetivo 100 %):** `scripts/public_api_coverage.py` lee `build/coverage/coverage.filtered.info` y compara los `FNDA` con las declaraciones `LOGCORE_API` de `include/logcore/`. El job `coverage (linux-gcc)` imprime `Public API coverage: X/Y ...` y `STATUS: COMPLETE` o `INCOMPLETE`. Por defecto es informativo (`--strict` existe para uso local, pero no se habilita en CI).
+1. **Funciones públicas ejecutadas (objetivo 100 %):** `scripts/public_api_coverage.py` lee `build/coverage/coverage.filtered.info` y compara los registros de aciertos de función con las declaraciones `LOGCORE_API` de `include/logcore/`. Soporta `FNA:<índice>,<hits>,<nombre>` (lcov 2.x, usado en CI) y `FNDA:<hits>,<nombre>` (lcov 1.x). El job `coverage (linux-gcc)` imprime `Public API coverage: X/Y ...` y `STATUS: COMPLETE` o `INCOMPLETE`. Por defecto es informativo (`--strict` existe para uso local, pero no se habilita en CI). El flag `--require-function-data` hace fallar explícitamente un reporte sin registros `FNA`/`FNDA`, evitando un falso `0/N`.
 2. **Escenarios críticos:** verificados por tests con nombre y evidencia CTest (tabla siguiente), no por un porcentaje de cobertura.
 3. **Ramas, condiciones y contratos:** la cobertura de funciones no los sustituye (spec RNF-011); se cubren con los tests listados y se vigilan con sanitizers (RNF-012), ABI (RNF-020) y formato/trazabilidad (RNF-010, §12.4).
 
@@ -47,6 +47,7 @@ La especificación (RNF-011) exige objetivos de cobertura y validación, y RNF-0
 
 ## Consideraciones
 
-- El check es informativo por decisión de proceso: la spec no exige un gate de porcentaje y RNF-018 tampoco lo implementa.
+- El check es informativo por decisión de proceso: la spec no exige un gate de porcentaje y RNF-018 tampoco lo implementa. `--require-function-data` sí es bloqueante, pero solo ante un reporte mal generado (sin datos de funciones), no por un porcentaje bajo.
+- El check debe entender ambos formatos de tracefile de lcov: `FNA` (2.x) y `FNDA` (1.x). Un reporte con solo líneas `DA` no es evidencia de cobertura de funciones.
 - `--strict` permite convertir el aviso en fallo local si se decide endurecer el criterio en el futuro; no se usa en CI en este corte.
 - Este US es seguimiento, no fuente normativa: los contratos siguen en `docs/specification.md` §12 (RNF-011).

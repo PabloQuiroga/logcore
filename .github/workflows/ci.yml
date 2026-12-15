@@ -232,8 +232,11 @@ jobs:
             --output-file build/coverage/coverage.filtered.info --ignore-errors unused,inconsistent,source,negative,gcov
           lcov --list build/coverage/coverage.filtered.info --ignore-errors inconsistent,source,negative,gcov | tee build/coverage/summary.txt
 
+      - name: RNF-011 script tests
+        run: python3 -m unittest discover -s tests/scripts -p 'test_*.py'
+
       - name: Public API coverage check (RNF-011, informational)
-        run: python3 scripts/public_api_coverage.py build/coverage/coverage.filtered.info
+        run: python3 scripts/public_api_coverage.py build/coverage/coverage.filtered.info --require-function-data
 
       - name: Upload coverage artifact
         uses: actions/upload-artifact@v4
