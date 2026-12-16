@@ -50,5 +50,5 @@ Referencian los contratos normativos de la especificación; no los reemplazan.
 |---|---|---|---|---|
 | Usa longitud de `vsnprintf` y entrega mensaje completo | unit | RF-012 | Pasando | custom sink captura record completo. |
 | NUL no forma parte del registro entregado al sink | unit | RF-012 | Pasando | record termina en `\n`, sin bytes NUL. |
-| Error de formateo (`vsnprintf < 0`) no distribuye registro | unit | RF-012 | Pendiente | difícil de provocar portablemente. |
-| Overflow extremo en cálculo/reserva | unit | RF-012 | Pendiente | hardening defensivo agregado; sin test portable. |
+| Error de formateo (`vsnprintf < 0`) no distribuye registro | unit | RF-012 | Aceptada (limitación) | No portable provocar `vsnprintf < 0`; la rama existe y retorna error sin distribuir. |
+| Overflow extremo en cálculo/reserva | unit | RF-012 | Aceptada (limitación) | Hardening defensivo agregado (`size_t` overflow guard); sin caso portable que fuerce overflow. |

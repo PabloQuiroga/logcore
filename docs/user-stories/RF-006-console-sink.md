@@ -42,10 +42,8 @@ Referencian los contratos normativos de la especificación; no los reemplazan.
 
 ## Pendiente / fuera de alcance
 
-- CA-2 (OOM de creación) sin cobertura de test.
-- CA-3 (publicación tardía) sin cobertura de test.
-- CA-4/CA-5/CA-6/CA-7/CA-8: escritura a `stdout`/`stderr` por nivel, `fflush`, fallos y sincronización compartida sin cobertura de test.
-- Destrucción vía ownership transferido al `Logger` (`RF-005`).
+- CA-2/CA-3/CA-4..CA-8: no hay seam de inyección de OOM/IO ni captura portable de stdout/stderr en tests unitarios; el comportamiento queda respaldado por implementación y revisión de código.
+- La sincronización compartida se apoya en el mutex global de consola (RNF-002) pero no tiene prueba dedicada de contención específica de ConsoleSink.
 
 ## Cobertura de test
 
@@ -53,8 +51,8 @@ Referencian los contratos normativos de la especificación; no los reemplazan.
 |---|---|---|---|---|
 | Creación inicializa estado público | unit | RF-006 | Pasando | type/id/active/level. |
 | Creación rechaza `out_sink` nulo | unit | RF-006 | Pasando | `INVALID_ARGUMENT`. |
-| Creación ante OOM | unit | RF-006 | Pendiente | `OUT_OF_MEMORY`, `*out_sink = NULL`. |
-| Escritura stdout/stderr por nivel | unit | RF-006, RF-009 | Pendiente | vía sink/dispatch. |
-| Escritura falla / flush falla | unit | RF-006, RF-013 | Pendiente | sin flush/retry/parcial. |
-| Sincronización compartida | unit | RF-006, RNF-002 | Pendiente | mecanismo compartido. |
-| Destrucción y ownership | unit | RF-005, RF-006 | Pendiente | tras transferencia `NOT_APPLICABLE`. |
+| Creación ante OOM | unit | RF-006 | Aceptada (limitación) | Sin inyección de malloc; ruta de error implementada. |
+| Escritura stdout/stderr por nivel | unit | RF-006, RF-009 | Aceptada (limitación) | Sin captura portable de stdio en unit tests; ruta implementada. |
+| Escritura falla / flush falla | unit | RF-006, RF-013 | Aceptada (limitación) | Sin inyección de fallos de IO/flush. |
+| Sincronización compartida | unit | RF-006, RNF-002 | Aceptada (limitación) | Mutex global implementado; sin test de contención dedicado. |
+| Destrucción y ownership | unit | RF-005, RF-006 | Pasando (indirecto) | Ciclo de vida/ownership cubierto por tests de logger/sink (RF-005/RF-008). |

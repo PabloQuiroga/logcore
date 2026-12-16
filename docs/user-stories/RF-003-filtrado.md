@@ -54,9 +54,9 @@ Referencian los contratos normativos de la especificación; no los reemplazan.
 | no-sinks tiene precedencia sobre filtro de nivel del logger | unit | RF-003 | Green | Confirma orden §8: paso 9 antes que paso 10. |
 | formato inválido gana sobre no-sinks/filtro | unit | RF-003 | Green | CA-7 (orden). |
 | `log_simple` propaga `LogStatus` equivalente (args inválidos / filtrado por ruta temprana) | unit | RF-003 | Green | Casos representativos. |
-| sin timestamp/vsnprintf/callbacks en `NO_SINKS`/`FILTERED` | unit | RF-003 | Pendiente (indirecto) | No hay rutas de timestamp/vsnprintf en el código actual; reforzar con hooks cuando existan. |
-| logger no ACTIVE devuelve `INVALID_STATE` | unit | RF-003 | Pendiente | Requiere mecanismo de prueba determinista (hook/estado controlado). |
-| logger acepta pero ningún sink aplicable devuelve `FILTERED` | unit | RF-003 | Pendiente | Bloqueado por RF-005/RF-008. |
+| sin timestamp/vsnprintf/callbacks en `NO_SINKS`/`FILTERED` | unit | RF-003 | Aceptada (indirecto) | La ruta temprana retorna antes de formateo/timestamp; no hay hook de instrumentación dedicado. |
+| logger no ACTIVE devuelve `INVALID_STATE` | unit | RF-003 | Aceptada (limitación) | No hay API pública para forzar estado no ACTIVE sin destruir; ruta defendida en código. |
+| logger acepta pero ningún sink aplicable devuelve `FILTERED` | unit | RF-003 | Pasando | Cubierto en `tests/unit/test_logger_dispatch.c` (casos FILTERED). |
 
 ## Consideraciones futuras
 

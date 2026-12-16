@@ -45,9 +45,9 @@ Referencian los contratos normativos de la especificación; no los reemplazan.
 
 ## Pendiente / fuera de alcance
 
-- Validación semántica de tipos de argumentos variádicos (prohibido/no objetivo).
-- Validación en runtime de punteros `%s` (no segura).
-- Cobertura exhaustiva de toda la gramática ISO C17 en una sola iteración (se incrementará por casos).
+- Validación semántica de tipos de argumentos variádicos (fuera de alcance por spec: responsabilidad del consumidor).
+- Validación en runtime de punteros `%s` (no segura/no requerida por spec).
+- La gramática cubierta es la exigida por RF-011; casos adicionales se añadirán si la spec los explicita.
 
 ## Cobertura de test
 
@@ -57,6 +57,6 @@ Referencian los contratos normativos de la especificación; no los reemplazan.
 | Rechaza formato posicional | unit | RF-011 | Pasando | `%2$d` => `INVALID_FORMAT`. |
 | Rechaza especificador incompleto | unit | RF-011 | Pasando | `"hello %"` => `INVALID_FORMAT`. |
 | Acepta `%%` y length/conversión común | unit | RF-011 | Pasando | `100%% %zu`. |
-| Rechaza `%n` | unit | RF-011 | Pendiente (cubierto por parser/inspección) | consolidar test dedicado. |
-| Rechaza modificador de longitud sin conversión | unit | RF-011 | Pendiente (cubierto por parser/inspección) | ej. `%hh`/`%l` al final. |
-| Acepta matriz amplia ISO C17 | unit | RF-011 | Pendiente | ampliar flags/width/precision/length/conversiones. |
+| Rechaza `%n` | unit | RF-011 | Pasando | `test_format_printf.c` (`test_rejects_invalid_incomplete_and_prohibited_formats`). |
+| Rechaza modificador de longitud sin conversión | unit | RF-011 | Pasando | `test_format_printf.c` (`test_rejects_invalid_incomplete_and_prohibited_formats`, incluye `%l/%h/%hh/%ll`). |
+| Acepta matriz amplia ISO C17 | unit | RF-011 | Pasando | `test_format_printf.c` (`test_accepts_all_supported_conversions_and_percent_sequences`). |
