@@ -18,14 +18,14 @@ typedef struct {
 } LogCoreUtcTime;
 
 #if defined(_WIN32)
-  #ifndef WIN32_LEAN_AND_MEAN
-    #define WIN32_LEAN_AND_MEAN
-  #endif
-  #include <windows.h>
-  typedef SRWLOCK logcore_platform_mutex_t;
+#ifndef WIN32_LEAN_AND_MEAN
+#define WIN32_LEAN_AND_MEAN
+#endif
+#include <windows.h>
+typedef SRWLOCK logcore_platform_mutex_t;
 #else
-  #include <pthread.h>
-  typedef pthread_mutex_t logcore_platform_mutex_t;
+#include <pthread.h>
+typedef pthread_mutex_t logcore_platform_mutex_t;
 #endif
 
 #if defined(_MSC_VER)
@@ -36,11 +36,11 @@ typedef struct {
     volatile char value;
 } logcore_atomic_bool_t;
 #elif !defined(__STDC_NO_ATOMICS__)
-  #include <stdatomic.h>
+#include <stdatomic.h>
 typedef atomic_int logcore_atomic_int_t;
 typedef atomic_bool logcore_atomic_bool_t;
 #else
-  #error "LogCore requires C11 atomics or MSVC Interlocked intrinsics"
+#error "LogCore requires C11 atomics or MSVC Interlocked intrinsics"
 #endif
 
 LogStatus logcore_platform_mutex_init(logcore_platform_mutex_t *mutex);

@@ -10,13 +10,13 @@
 #include <string.h>
 
 #if defined(_WIN32)
-  #ifndef WIN32_LEAN_AND_MEAN
-    #define WIN32_LEAN_AND_MEAN
-  #endif
-  #include <windows.h>
+#ifndef WIN32_LEAN_AND_MEAN
+#define WIN32_LEAN_AND_MEAN
+#endif
+#include <windows.h>
 #else
-  #include <pthread.h>
-  #endif
+#include <pthread.h>
+#endif
 
 /* RF-004 — logger name contract. */
 

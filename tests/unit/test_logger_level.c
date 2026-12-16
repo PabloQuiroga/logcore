@@ -7,13 +7,13 @@
 #include <stdint.h>
 
 #if defined(_WIN32)
-  #ifndef WIN32_LEAN_AND_MEAN
-    #define WIN32_LEAN_AND_MEAN
-  #endif
-  #include <windows.h>
+#ifndef WIN32_LEAN_AND_MEAN
+#define WIN32_LEAN_AND_MEAN
+#endif
+#include <windows.h>
 #else
-  #include <pthread.h>
-  #endif
+#include <pthread.h>
+#endif
 
 /* RF-002 — logger level configuration and query contract. */
 
@@ -93,7 +93,6 @@ static void *get_level_worker(void *arg) {
 }
 #endif
 
-
 static void test_get_level_returns_initial_info(void) {
     Logger *logger = NULL;
     LogLevel level = LOG_LEVEL_TRACE;
@@ -112,8 +111,7 @@ static void test_set_level_accepts_all_valid_levels(void) {
         LOG_LEVEL_INFO,
         LOG_LEVEL_WARN,
         LOG_LEVEL_ERROR,
-        LOG_LEVEL_FATAL
-    };
+        LOG_LEVEL_FATAL};
     Logger *logger = NULL;
 
     TEST_ASSERT_EQUAL_INT(LOG_STATUS_OK, logcore_logger_create(&logger));

@@ -152,6 +152,34 @@ jobs:
       - name: Test
         run: ctest --test-dir build -C Debug --output-on-failure
 
+  install-consumer:
+    name: install-consumer (${{ matrix.platform.name }}, Release, shared=${{ matrix.shared }})
+    runs-on: ${{ matrix.platform.os }}
+    timeout-minutes: 15
+    strategy:
+      fail-fast: false
+      max-parallel: 8
+      matrix:
+        platform:
+          - { os: macos-latest, name: macos-appleclang, cc: clang }
+          - { os: ubuntu-latest, name: linux-gcc, cc: gcc }
+          - { os: ubuntu-latest, name: linux-clang, cc: clang }
+          - { os: windows-latest, name: windows-msvc, cc: cl }
+        shared: [OFF, ON]
+
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Install and run independent C/C++ consumers
+        shell: bash
+        run: |
+          bash scripts/install-consumer-smoke.sh \
+            --build-dir build-install \
+            --install-dir "${{ github.workspace }}/install" \
+            --shared "${{ matrix.shared }}" \
+            --compiler "${{ matrix.platform.cc }}"
+
   sanitizers:
     name: sanitizers (${{ matrix.platform.name }}, ${{ matrix.sanitizer }})
     runs-on: ${{ matrix.platform.os }}
@@ -232,6 +260,12 @@ jobs:
             --output-file build/coverage/coverage.filtered.info --ignore-errors unused,inconsistent,source,negative,gcov
           lcov --list build/coverage/coverage.filtered.info --ignore-errors inconsistent,source,negative,gcov | tee build/coverage/summary.txt
 
+      - name: RNF-011 script tests
+        run: python3 -m unittest discover -s tests/scripts -p 'test_*.py'
+
+      - name: Public API coverage check (RNF-011, informational)
+        run: python3 scripts/public_api_coverage.py build/coverage/coverage.filtered.info --require-function-data
+
       - name: Upload coverage artifact
         uses: actions/upload-artifact@v4
         with:
@@ -239,6 +273,47 @@ jobs:
           path: |
             build/coverage/coverage.filtered.info
             build/coverage/summary.txt
+
+  coverage-windows:
+    name: coverage (windows-msvc)
+    runs-on: windows-latest
+    timeout-minutes: 25
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Install OpenCppCoverage
+        shell: pwsh
+        run: choco install opencppcoverage -y
+
+      - name: Configure
+        shell: bash
+        run: |
+          cmake -S . -B build \
+            -DCMAKE_BUILD_TYPE=Debug \
+            -DBUILD_SHARED_LIBS=OFF \
+            -DLOGCORE_BUILD_TESTS=ON \
+            -DLOGCORE_ENABLE_STRICT_WARNINGS=ON \
+            -DLOGCORE_WARNINGS_AS_ERRORS=ON
+
+      - name: Build
+        run: cmake --build build --config Debug --parallel
+
+      - name: Coverage report
+        shell: pwsh
+        run: |
+          $env:PATH = "C:\Program Files\OpenCppCoverage;$env:PATH"
+          New-Item -ItemType Directory -Force -Path build/coverage | Out-Null
+          $src = (Resolve-Path .).Path
+          OpenCppCoverage.exe --cover_children --export_type "cobertura:build/coverage/coverage.windows.xml" --sources "$src\src" --sources "$src\include" -- ctest --test-dir build -C Debug --output-on-failure
+          if (-not (Test-Path build/coverage/coverage.windows.xml)) { throw "coverage report not generated" }
+
+      - name: Upload coverage artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: coverage-windows-msvc
+          path: |
+            build/coverage/coverage.windows.xml
 
   abi:
     name: abi (linux-gcc, shared)
@@ -253,6 +328,72 @@ jobs:
 
       - name: ABI check
         run: bash scripts/abi-check.sh --check --build-dir build-abi --compiler gcc --baseline abi/linux-x86_64-gcc.major0.xml
+
+  abi-symbols-macos:
+    name: abi-symbols (macos-appleclang, shared)
+    runs-on: macos-latest
+    timeout-minutes: 15
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Configure
+        shell: bash
+        run: |
+          cmake -S . -B build-abi \
+            -DCMAKE_BUILD_TYPE=Release \
+            -DBUILD_SHARED_LIBS=ON \
+            -DLOGCORE_BUILD_TESTS=OFF \
+            -DLOGCORE_ENABLE_STRICT_WARNINGS=ON \
+            -DLOGCORE_WARNINGS_AS_ERRORS=ON \
+            -DCMAKE_C_COMPILER=clang
+
+      - name: Build
+        run: cmake --build build-abi --config Release --parallel
+
+      - name: ABI symbols check
+        run: bash scripts/abi-symbols-check.sh --check --baseline abi/macos_arm64-appleclang.symbols.txt --build-dir build-abi
+
+  abi-symbols-windows:
+    name: abi-symbols (windows-msvc, shared)
+    runs-on: windows-latest
+    timeout-minutes: 15
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Configure
+        shell: bash
+        run: |
+          cmake -S . -B build-abi \
+            -DCMAKE_BUILD_TYPE=Release \
+            -DBUILD_SHARED_LIBS=ON \
+            -DLOGCORE_BUILD_TESTS=OFF \
+            -DLOGCORE_ENABLE_STRICT_WARNINGS=ON \
+            -DLOGCORE_WARNINGS_AS_ERRORS=ON
+
+      - name: Build
+        run: cmake --build build-abi --config Release --parallel
+
+      - name: ABI symbols check
+        shell: bash
+        run: bash scripts/abi-symbols-check.sh --check --baseline abi/windows_x86_64-msvc.symbols.txt --build-dir build-abi
+
+  format:
+    name: format (clang-format)
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Install clang-format
+        run: sudo apt-get update && sudo apt-get install -y --no-install-recommends clang-format-18
+
+      - name: Check formatting
+        env:
+          CLANG_FORMAT: clang-format-18
+        run: bash scripts/format-check.sh
 
   traceability:
     name: traceability

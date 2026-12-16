@@ -34,12 +34,16 @@ static LogCoreTestMutexInitResult fail_mutex_init(void *user_data) {
     return LOGCORE_TEST_MUTEX_INIT_FAIL;
 }
 
-void setUp(void) { logcore_test_reset_all(); }
-void tearDown(void) { logcore_test_reset_all(); }
+void setUp(void) {
+    logcore_test_reset_all();
+}
+void tearDown(void) {
+    logcore_test_reset_all();
+}
 
 static void test_allocator_hook_routes_calls(void) {
     AllocSpy spy = {0, 0, SIZE_MAX};
-    LogCoreTestAllocator a = { spy_alloc, spy_dealloc, &spy };
+    LogCoreTestAllocator a = {spy_alloc, spy_dealloc, &spy};
     TEST_ASSERT_TRUE(logcore_test_set_allocator(&a));
     void *p = logcore_internal_alloc(32);
     TEST_ASSERT_NOT_NULL(p);
@@ -50,7 +54,7 @@ static void test_allocator_hook_routes_calls(void) {
 
 static void test_allocator_hook_can_force_failure(void) {
     AllocSpy spy = {0, 0, 1};
-    LogCoreTestAllocator a = { spy_alloc, spy_dealloc, &spy };
+    LogCoreTestAllocator a = {spy_alloc, spy_dealloc, &spy};
     TEST_ASSERT_TRUE(logcore_test_set_allocator(&a));
     TEST_ASSERT_NULL(logcore_internal_alloc(16));
     TEST_ASSERT_EQUAL_UINT(1, (unsigned)spy.alloc_calls);
@@ -58,7 +62,7 @@ static void test_allocator_hook_can_force_failure(void) {
 
 static void test_mutex_hook_reports_failure(void) {
     int calls = 0;
-    LogCoreTestPlatformHooks h = { fail_mutex_init, &calls };
+    LogCoreTestPlatformHooks h = {fail_mutex_init, &calls};
     TEST_ASSERT_TRUE(logcore_test_set_platform_hooks(&h));
     TEST_ASSERT_TRUE(logcore_internal_mutex_init_should_fail());
     TEST_ASSERT_EQUAL_INT(1, calls);

@@ -12,8 +12,7 @@ static void logcore_internal_u32_to_dec(char *dst, unsigned value, int digits) {
 LOGCORE_TEST_API LogStatus logcore_internal_timestamp_format_utc(
     const LogCoreUtcTime *utc,
     char *buffer,
-    size_t buffer_size
-) {
+    size_t buffer_size) {
     if (utc == NULL || buffer == NULL) {
         return LOG_STATUS_INVALID_ARGUMENT;
     }

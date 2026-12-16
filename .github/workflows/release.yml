@@ -27,10 +27,10 @@ jobs:
       fail-fast: false
       matrix:
         platform:
-          - { os: macos-latest, name: macos-appleclang, cc: clang }
-          - { os: ubuntu-latest, name: linux-gcc, cc: gcc }
-          - { os: ubuntu-latest, name: linux-clang, cc: clang }
-          - { os: windows-latest, name: windows-msvc, cc: cl }
+          - { os: macos-latest, name: macos-appleclang, cc: clang, python: python3 }
+          - { os: ubuntu-latest, name: linux-gcc, cc: gcc, python: python3 }
+          - { os: ubuntu-latest, name: linux-clang, cc: clang, python: python3 }
+          - { os: windows-latest, name: windows-msvc, cc: cl, python: python }
         shared: [OFF, ON]
 
     steps:
@@ -77,6 +77,21 @@ jobs:
 
       - name: Install
         run: cmake --install build --config Release --prefix "${{ github.workspace }}/stage"
+
+      - name: Generate build manifest
+        shell: bash
+        run: |
+          set -euo pipefail
+          mkdir -p dist
+          ${{ matrix.platform.python }} scripts/generate_build_manifest.py \
+            --tag "${{ steps.meta.outputs.tag }}" \
+            --platform "${{ matrix.platform.name }}" \
+            --architecture "$(uname -m)" \
+            --compiler "${{ matrix.platform.cc }}" \
+            --shared "${{ matrix.shared }}" \
+            --artifact "${{ steps.meta.outputs.artifact }}" \
+            --output stage/release-manifest.json \
+            --side-output "dist/${{ steps.meta.outputs.artifact }}.manifest.json"
 
       - name: Package (Unix)
         if: runner.os != 'Windows'
@@ -133,6 +148,18 @@ jobs:
         with:
           path: dist
           merge-multiple: true
+
+      - name: Generate SBOM and aggregate manifest
+        shell: bash
+        run: |
+          set -euo pipefail
+          python3 scripts/generate_release_manifest.py \
+            --tag "${{ steps.meta.outputs.tag }}" \
+            --dist-dir dist \
+            --output dist/release-manifest.json
+          python3 scripts/generate_sbom.py \
+            --tag "${{ steps.meta.outputs.tag }}" \
+            --output "dist/logcore-${{ steps.meta.outputs.tag }}.spdx.json"
 
       - name: Generate checksums
         shell: bash

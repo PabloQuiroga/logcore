@@ -14,24 +14,20 @@ extern "C" {
 typedef LogStatus (*LogSinkWriteFn)(
     void *user_data,
     const char *record,
-    size_t record_size
-);
+    size_t record_size);
 
 typedef LogStatus (*LogSinkFlushFn)(
-    void *user_data
-);
+    void *user_data);
 
 typedef void (*LogSinkDestroyFn)(
-    void *user_data
-);
+    void *user_data);
 
 LOGCORE_API LogStatus logcore_custom_sink_create(
     LogSinkWriteFn write,
     LogSinkFlushFn flush,
     LogSinkDestroyFn destroy,
     void *user_data,
-    Sink **out_sink
-);
+    Sink **out_sink);
 
 #ifdef __cplusplus
 }

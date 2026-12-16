@@ -143,8 +143,7 @@ static void test_accepts_all_supported_conversions_and_percent_sequences(void) {
         "%hhd", "%hd", "%ld", "%lld", "%jd", "%zd", "%td", "%Lf",
         "%lu", "%llu", "%zu", "%hx", "%hhx",
         "prefix %d middle %s suffix %%",
-        ""
-    };
+        ""};
     for (size_t i = 0; i < sizeof(valid) / sizeof(valid[0]); i++) {
         expect_format_accepted(valid[i]);
     }
@@ -167,8 +166,7 @@ static void test_rejects_invalid_incomplete_and_prohibited_formats(void) {
         "%*1$d",
         "%1$*d",
         "hello %",
-        "%0"
-    };
+        "%0"};
     for (size_t i = 0; i < sizeof(invalid) / sizeof(invalid[0]); i++) {
         expect_format_rejected(invalid[i]);
     }

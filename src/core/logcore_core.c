@@ -218,8 +218,7 @@ static void logcore_internal_diagnostic_record_sink_error(
     LogDiagnostic *diagnostic,
     uint64_t sink_id,
     LogSinkErrorType error_type,
-    LogStatus callback_status
-) {
+    LogStatus callback_status) {
     if (diagnostic == NULL) {
         return;
     }
@@ -251,9 +250,24 @@ static bool logcore_internal_is_length_start(char c) {
 
 static bool logcore_internal_is_conversion(char c) {
     switch (c) {
-        case 'd': case 'i': case 'o': case 'u': case 'x': case 'X':
-        case 'f': case 'F': case 'e': case 'E': case 'g': case 'G':
-        case 'a': case 'A': case 'c': case 's': case 'p': case '%':
+        case 'd':
+        case 'i':
+        case 'o':
+        case 'u':
+        case 'x':
+        case 'X':
+        case 'f':
+        case 'F':
+        case 'e':
+        case 'E':
+        case 'g':
+        case 'G':
+        case 'a':
+        case 'A':
+        case 'c':
+        case 's':
+        case 'p':
+        case '%':
             return true;
         default:
             return false;
@@ -332,8 +346,7 @@ static LogStatus logcore_internal_log_v(
     LogResult *out_result,
     LogDiagnostic *out_diagnostic,
     const char *format,
-    va_list args
-) {
+    va_list args) {
     if (out_result == NULL) {
         return LOG_STATUS_INVALID_ARGUMENT;
     }
@@ -518,8 +531,7 @@ static LogStatus logcore_internal_log_v(
         message_len,
         NULL,
         0,
-        &record_required
-    );
+        &record_required);
     if (rec_status != LOG_STATUS_OK && rec_status != LOG_STATUS_BUFFER_TOO_SMALL) {
         logcore_internal_free(message_buf);
         *out_result = (rec_status == LOG_STATUS_OUT_OF_MEMORY) ? LOG_RESULT_OUT_OF_MEMORY : LOG_RESULT_INTERNAL_ERROR;
@@ -562,8 +574,7 @@ static LogStatus logcore_internal_log_v(
         message_len,
         record_buf,
         record_required,
-        &record_required
-    );
+        &record_required);
     logcore_internal_free(message_buf);
     if (rec_status != LOG_STATUS_OK) {
         logcore_internal_free(record_buf);
@@ -757,8 +768,7 @@ LogStatus logcore_logger_copy_name(
     const Logger *logger,
     char *buffer,
     size_t buffer_size,
-    size_t *out_required_size
-) {
+    size_t *out_required_size) {
     if (logger == NULL || out_required_size == NULL) {
         return LOG_STATUS_INVALID_ARGUMENT;
     }
@@ -825,8 +835,7 @@ LogStatus logcore_logger_get_sink_count(const Logger *logger, size_t *out_count)
 LogStatus logcore_logger_get_sink(
     const Logger *logger,
     size_t index,
-    const Sink **out_sink
-) {
+    const Sink **out_sink) {
     if (logger == NULL || out_sink == NULL) {
         return LOG_STATUS_INVALID_ARGUMENT;
     }
@@ -929,8 +938,7 @@ LogStatus logcore_logger_log(
     LogResult *out_result,
     LogDiagnostic *out_diagnostic,
     const char *format,
-    ...
-) {
+    ...) {
     va_list args;
     va_start(args, format);
     const LogStatus status = logcore_internal_log_v(logger, level, out_result, out_diagnostic, format, args);
@@ -942,8 +950,7 @@ LogStatus logcore_logger_log_simple(
     Logger *logger,
     LogLevel level,
     const char *format,
-    ...
-) {
+    ...) {
     LogResult result = LOG_RESULT_NOT_EXECUTED;
     va_list args;
     va_start(args, format);

@@ -95,6 +95,7 @@ WRAP
     '*/tests/*' '*/third_party/*' '/usr/*' \
     --output-file "$build_dir/coverage/coverage.filtered.info" --ignore-errors unused,inconsistent,source,negative,gcov
   lcov --list "$build_dir/coverage/coverage.filtered.info" --ignore-errors inconsistent,source,negative,gcov | tee "$build_dir/coverage/summary.txt"
+  python3 scripts/public_api_coverage.py "$build_dir/coverage/coverage.filtered.info" --require-function-data
   echo "Coverage report: $build_dir/coverage/coverage.filtered.info"
   exit 0
 fi

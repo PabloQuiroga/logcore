@@ -2,17 +2,17 @@
 #include "internal/logcore_internal_alloc.h"
 
 #if defined(_WIN32)
-  #ifndef WIN32_LEAN_AND_MEAN
-    #define WIN32_LEAN_AND_MEAN
-  #endif
-  #include <windows.h>
+#ifndef WIN32_LEAN_AND_MEAN
+#define WIN32_LEAN_AND_MEAN
+#endif
+#include <windows.h>
 #else
-  #include <errno.h>
-  #include <time.h>
+#include <errno.h>
+#include <time.h>
 #endif
 
 #if defined(_MSC_VER)
-  #include <intrin.h>
+#include <intrin.h>
 #endif
 
 LogStatus logcore_platform_mutex_init(logcore_platform_mutex_t *mutex) {
@@ -195,8 +195,7 @@ LOGCORE_TEST_API bool logcore_atomic_bool_compare_exchange(logcore_atomic_bool_t
         &expected,
         desired,
         memory_order_acq_rel,
-        memory_order_acquire
-    );
+        memory_order_acquire);
 #endif
 }
 
