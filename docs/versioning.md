@@ -48,3 +48,5 @@ Antes de `1.0.0` se requiere al menos:
 - Baseline ABI `major1` y verificación ABI en las lanes soportadas (RNF-020).
 - Gates de calidad acordados (formato, trazabilidad, sanitizers/cobertura según plataforma) en verde.
 - Burn-in de la serie `0.x` sin cambios incompatibles pendientes.
+
+**Excepción aprobada (planificación 1.0.0):** se acepta declarar `1.0.0` tras `v0.1.0` y `v0.2.0` publicadas con CI/gates verdes y sin cambios incompatibles pendientes, sin esperar una release `0.x` adicional. La excepción queda registrada aquí para trazabilidad de la decisión.
