@@ -379,6 +379,32 @@ jobs:
         shell: bash
         run: bash scripts/abi-symbols-check.sh --check --baseline abi/windows_x86_64-msvc.major1.symbols.txt --build-dir build-abi
 
+  abi-compat:
+    name: abi-compat (${{ matrix.platform.name }}, shared)
+    runs-on: ${{ matrix.platform.os }}
+    timeout-minutes: 20
+    strategy:
+      fail-fast: false
+      matrix:
+        platform:
+          - { os: macos-latest, name: macos-appleclang, cc: clang }
+          - { os: ubuntu-latest, name: linux-gcc, cc: gcc }
+          - { os: windows-latest, name: windows-msvc, cc: cl }
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+
+      - name: ABI compat smoke (reference headers + candidate lib)
+        shell: bash
+        run: |
+          args=(--reference-ref v0.2.0 --build-dir build-abi-compat --shared ON)
+          if [[ "${{ runner.os }}" != "Windows" ]]; then
+            args+=(--compiler "${{ matrix.platform.cc }}")
+          fi
+          bash scripts/abi-compat-smoke.sh "${args[@]}"
+
   format:
     name: format (clang-format)
     runs-on: ubuntu-latest

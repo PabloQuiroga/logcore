@@ -25,7 +25,7 @@ Referencian los contratos normativos de la especificación; no los reemplazan.
 - [x] Script `scripts/abi-check.sh` genera baseline y compara ABI (abidw/abidiff).
 - [x] CI falla ante cambios ABI incompatibles/símbolos removidos o añadidos según lane.
 - [x] Limitaciones por plataforma/toolchain documentadas (`docs/abi/README.md`).
-- [ ] Prueba de compatibilidad binaria: consumidor compilado contra headers de referencia enlazado con biblioteca candidata (pendiente; decisión: implementar antes de 1.0.0).
+- [x] Prueba de compatibilidad binaria: consumidor compilado contra headers de referencia enlazado con biblioteca candidata (`scripts/abi-compat-smoke.sh`, job CI `abi-compat`).
 
 ## Cobertura de test
 

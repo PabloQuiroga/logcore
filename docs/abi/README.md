@@ -46,3 +46,4 @@ bash scripts/abi-symbols-check.sh --check --baseline abi/windows_x86_64-msvc.maj
 - `abi (linux-gcc, shared)`: builds shared library and fails on incompatible ABI changes (libabigail bit 1).
 - `abi-symbols (macos-appleclang, shared)`: builds shared library and fails on exported symbol baseline differences.
 - `abi-symbols (windows-msvc, shared)`: builds shared library and fails on exported symbol baseline differences.
+- `abi-compat (linux-gcc/macos-appleclang/windows-msvc, shared)`: compiles a consumer against reference public headers (`v0.2.0`) and links/runs it against the candidate shared library (RNF-020 bin-compat smoke).
