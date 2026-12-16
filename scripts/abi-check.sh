@@ -10,7 +10,7 @@ cd "$repo_root" || exit 1
 
 mode=""
 build_dir="build-abi"
-baseline="abi/linux-x86_64-gcc.major0.xml"
+baseline="abi/linux_x86_64-gcc.major1.xml"
 compiler="${CC:-gcc}"
 
 usage() {
@@ -21,7 +21,7 @@ Options:
   --generate-baseline   Generate/update ABI baseline dump
   --check               Compare current shared build ABI against baseline
   --build-dir DIR       Build directory (default: build-abi)
-  --baseline FILE       Baseline file (default: abi/linux-x86_64-gcc.major0.xml)
+  --baseline FILE       Baseline file (default: abi/linux-x86_64-gcc.major1.xml)
   --compiler COMPILER   C compiler (default: $CC or gcc)
   -h, --help            Show this help
 EOF
