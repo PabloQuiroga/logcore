@@ -37,6 +37,9 @@ if [[ "$shared" != "ON" ]]; then
   exit 2
 fi
 
+mkdir -p "$build_dir"
+build_dir="$(cd "$build_dir" && pwd)"
+
 cmake_args=(
   -S "$repo_root"
   -B "$build_dir"
@@ -56,11 +59,16 @@ cmake --build "$build_dir" --config Release --parallel
 ref_root="$build_dir/reference"
 rm -rf "$ref_root"
 mkdir -p "$ref_root"
+git -C "$repo_root" fetch --tags --quiet origin >/dev/null 2>&1 || true
+if ! git -C "$repo_root" rev-parse --verify "${reference_ref}^{commit}" >/dev/null 2>&1; then
+  git -C "$repo_root" fetch --tags --quiet >/dev/null 2>&1 || true
+fi
 git -C "$repo_root" archive "$reference_ref" -- include/logcore | tar -x -C "$ref_root"
 
 ref_include="$ref_root/include"
-if [[ ! -d "$ref_include/logcore" ]]; then
+if [[ ! -f "$ref_include/logcore/logger.h" ]]; then
   echo "Reference headers not found for $reference_ref" >&2
+  ls -la "$ref_root" >&2 || true
   exit 1
 fi
 
