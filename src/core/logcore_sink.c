@@ -190,7 +190,7 @@ typedef struct {
     size_t len;
 } LogCorePathSegment;
 
-static logcore_platform_mutex_t g_reserved_paths_mutex;
+static logcore_platform_mutex_t g_reserved_paths_mutex = LOGCORE_PLATFORM_MUTEX_INITIALIZER;
 static logcore_atomic_bool_t g_reserved_paths_mutex_ready;
 static char **g_reserved_paths;
 static size_t g_reserved_paths_count;
@@ -203,10 +203,9 @@ static LogStatus logcore_internal_reserved_paths_mutex_lock(void) {
         return logcore_platform_mutex_lock(&g_reserved_paths_mutex);
     }
     if (logcore_atomic_bool_compare_exchange(&g_reserved_paths_mutex_initializing, false, true)) {
-        const LogStatus status = logcore_platform_mutex_init(&g_reserved_paths_mutex);
-        if (status != LOG_STATUS_OK) {
+        if (logcore_internal_mutex_init_should_fail()) {
             logcore_atomic_bool_store(&g_reserved_paths_mutex_initializing, false);
-            return status;
+            return LOG_STATUS_PLATFORM_FAILURE;
         }
         logcore_atomic_bool_store(&g_reserved_paths_mutex_ready, true);
         logcore_atomic_bool_store(&g_reserved_paths_mutex_initializing, false);
