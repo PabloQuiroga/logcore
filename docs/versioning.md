@@ -4,9 +4,9 @@ Este documento resume la política de compatibilidad de LogCore. La fuente norma
 
 ## Estado
 
-- Versión actual del proyecto: `0.2.0` (pre-1.0, serie `0.x`).
-- Releases publicadas: `v0.1.0`.
-- Mientras la versión sea `0.y.z`, la API/ABI puede evolucionar entre versiones minor; se buscará minimizar rupturas, pero la compatibilidad estable se declara a partir de `1.0.0`.
+- Versión actual del proyecto: `1.0.0`.
+- Releases publicadas: `v0.1.0`, `v0.2.0` (`v1.0.0` se publica con el tag de release correspondiente).
+- A partir de `1.0.0`, la compatibilidad API/ABI se rige por SemVer y por la política de esta sección/spec §14.
 
 ## Superficie pública
 
