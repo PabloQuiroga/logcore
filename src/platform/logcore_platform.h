@@ -23,9 +23,11 @@ typedef struct {
 #endif
 #include <windows.h>
 typedef SRWLOCK logcore_platform_mutex_t;
+#define LOGCORE_PLATFORM_MUTEX_INITIALIZER SRWLOCK_INIT
 #else
 #include <pthread.h>
 typedef pthread_mutex_t logcore_platform_mutex_t;
+#define LOGCORE_PLATFORM_MUTEX_INITIALIZER PTHREAD_MUTEX_INITIALIZER
 #endif
 
 #if defined(_MSC_VER)
