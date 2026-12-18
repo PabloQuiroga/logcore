@@ -190,7 +190,7 @@ typedef struct {
     size_t len;
 } LogCorePathSegment;
 
-static logcore_platform_mutex_t *g_reserved_paths_mutex;
+static logcore_platform_mutex_t g_reserved_paths_mutex = LOGCORE_PLATFORM_MUTEX_INITIALIZER;
 static logcore_atomic_bool_t g_reserved_paths_mutex_ready;
 static char **g_reserved_paths;
 static size_t g_reserved_paths_count;
@@ -200,38 +200,30 @@ static logcore_atomic_bool_t g_reserved_paths_mutex_initializing;
 
 static LogStatus logcore_internal_reserved_paths_mutex_lock(void) {
     if (logcore_atomic_bool_load(&g_reserved_paths_mutex_ready)) {
-        return logcore_platform_mutex_lock(g_reserved_paths_mutex);
+        return logcore_platform_mutex_lock(&g_reserved_paths_mutex);
     }
     if (logcore_atomic_bool_compare_exchange(&g_reserved_paths_mutex_initializing, false, true)) {
-        logcore_platform_mutex_t *mutex = (logcore_platform_mutex_t *)logcore_internal_alloc(sizeof(*mutex));
-        if (mutex == NULL) {
+        if (logcore_internal_mutex_init_should_fail()) {
             logcore_atomic_bool_store(&g_reserved_paths_mutex_initializing, false);
-            return LOG_STATUS_OUT_OF_MEMORY;
+            return LOG_STATUS_PLATFORM_FAILURE;
         }
-        const LogStatus status = logcore_platform_mutex_init(mutex);
-        if (status != LOG_STATUS_OK) {
-            logcore_internal_free(mutex);
-            logcore_atomic_bool_store(&g_reserved_paths_mutex_initializing, false);
-            return status;
-        }
-        g_reserved_paths_mutex = mutex;
         logcore_atomic_bool_store(&g_reserved_paths_mutex_ready, true);
         logcore_atomic_bool_store(&g_reserved_paths_mutex_initializing, false);
-        return logcore_platform_mutex_lock(g_reserved_paths_mutex);
+        return logcore_platform_mutex_lock(&g_reserved_paths_mutex);
     }
     while (!logcore_atomic_bool_load(&g_reserved_paths_mutex_ready)) {
         if (!logcore_atomic_bool_load(&g_reserved_paths_mutex_initializing) && !logcore_atomic_bool_load(&g_reserved_paths_mutex_ready)) {
             return logcore_internal_reserved_paths_mutex_lock();
         }
     }
-    return logcore_platform_mutex_lock(g_reserved_paths_mutex);
+    return logcore_platform_mutex_lock(&g_reserved_paths_mutex);
 }
 
 static LogStatus logcore_internal_reserved_paths_mutex_unlock(void) {
     if (!logcore_atomic_bool_load(&g_reserved_paths_mutex_ready)) {
         return LOG_STATUS_INTERNAL_ERROR;
     }
-    return logcore_platform_mutex_unlock(g_reserved_paths_mutex);
+    return logcore_platform_mutex_unlock(&g_reserved_paths_mutex);
 }
 
 static LogStatus logcore_internal_reserved_paths_reserve(const char *normalized, bool *out_conflict) {

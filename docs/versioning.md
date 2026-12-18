@@ -4,9 +4,9 @@ Este documento resume la política de compatibilidad de LogCore. La fuente norma
 
 ## Estado
 
-- Versión actual del proyecto: `0.2.0` (pre-1.0, serie `0.x`).
-- Releases publicadas: `v0.1.0`.
-- Mientras la versión sea `0.y.z`, la API/ABI puede evolucionar entre versiones minor; se buscará minimizar rupturas, pero la compatibilidad estable se declara a partir de `1.0.0`.
+- Versión actual del proyecto: `1.0.0`.
+- Releases publicadas: `v0.1.0`, `v0.2.0` (`v1.0.0` se publica con el tag de release correspondiente).
+- A partir de `1.0.0`, la compatibilidad API/ABI se rige por SemVer y por la política de esta sección/spec §14.
 
 ## Superficie pública
 
@@ -48,3 +48,5 @@ Antes de `1.0.0` se requiere al menos:
 - Baseline ABI `major1` y verificación ABI en las lanes soportadas (RNF-020).
 - Gates de calidad acordados (formato, trazabilidad, sanitizers/cobertura según plataforma) en verde.
 - Burn-in de la serie `0.x` sin cambios incompatibles pendientes.
+
+**Excepción aprobada (planificación 1.0.0):** se acepta declarar `1.0.0` tras `v0.1.0` y `v0.2.0` publicadas con CI/gates verdes y sin cambios incompatibles pendientes, sin esperar una release `0.x` adicional. La excepción queda registrada aquí para trazabilidad de la decisión.

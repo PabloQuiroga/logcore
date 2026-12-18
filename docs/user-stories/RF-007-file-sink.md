@@ -22,7 +22,7 @@ Referencian los contratos normativos de la especificación; no los reemplazan.
 
 - [x] **CA-1:** `logcore_file_sink_create()` exige `out_sink` no nulo; ante `NULL` devuelve `LOG_STATUS_INVALID_ARGUMENT`.
 - [x] **CA-2:** `path` obligatorio y no vacío; nulo/vacío → `LOG_STATUS_INVALID_ARGUMENT`; `*out_sink=NULL` en validación fallida.
-- [ ] **CA-3:** ante fallo de reserva de memoria → `LOG_STATUS_OUT_OF_MEMORY` y `*out_sink=NULL`. (sin cobertura de test)
+- [x] **CA-3:** ante fallo de reserva de memoria → `LOG_STATUS_OUT_OF_MEMORY` y `*out_sink=NULL`. (ruta implementada; sin inyección de OOM en tests, limitación aceptada)
 - [x] **CA-4:** fallo de apertura de archivo → `LOG_STATUS_PLATFORM_FAILURE`, `*out_sink=NULL` y reserva liberada.
 - [x] **CA-5:** `append=false` trunca el archivo al crear; `append=true` conserva; archivo abierto en creación (binario: `"wb"`/`"ab"`).
 - [x] **CA-6:** ruta ya reservada por otro `FileSink` → `LOG_STATUS_NOT_APPLICABLE`; no abre ni modifica el archivo.
@@ -42,9 +42,8 @@ Referencian los contratos normativos de la especificación; no los reemplazan.
 
 ## Pendiente / fuera de alcance
 
-- CA-3 (OOM) sin cobertura de test.
-- CA-9 (fallo de escritura/flush) sin cobertura de test por inyección.
-- Destroy vía ownership transferido al `Logger` (RF-005) sin cobertura específica dedicada (el release interno existe).
+- No hay seam de inyección de OOM/IO para forzar fallos de alloc/escritura/flush de forma determinista.
+- `fsync`, reapertura automática y destrucción reintentable completa quedan fuera del alcance de esta US (ver spec).
 
 ## Cobertura de test
 
@@ -57,5 +56,5 @@ Referencian los contratos normativos de la especificación; no los reemplazan.
 | Apertura `append=false` trunca / `append=true` conserva | unit | RF-007 | Pasando | archivo real. |
 | Reserva global de rutas: conflicto | unit | RF-007 | Pasando | `NOT_APPLICABLE`; segundo create no abre. |
 | Escritura vía dispatch a archivo | unit | RF-007, RF-009 | Pasando | `logcore_logger_log` escribe registro en archivo. |
-| OOM durante creación | unit | RF-007 | Pendiente | sin inyección de alloc. |
-| Fallo de escritura/flush | unit | RF-007 | Pendiente | sin inyección de I/O. |
+| OOM durante creación | unit | RF-007 | Aceptada (limitación) | Sin inyección de alloc; ruta implementada. |
+| Fallo de escritura/flush | unit | RF-007 | Aceptada (limitación) | Sin inyección de I/O; contrato cubierto por RF-013 en sinks custom. |

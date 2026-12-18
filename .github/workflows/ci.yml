@@ -327,7 +327,7 @@ jobs:
         run: sudo apt-get update && sudo apt-get install -y --no-install-recommends abigail-tools
 
       - name: ABI check
-        run: bash scripts/abi-check.sh --check --build-dir build-abi --compiler gcc --baseline abi/linux-x86_64-gcc.major0.xml
+        run: bash scripts/abi-check.sh --check --build-dir build-abi --compiler gcc --baseline abi/linux-x86_64-gcc.major1.xml
 
   abi-symbols-macos:
     name: abi-symbols (macos-appleclang, shared)
@@ -352,7 +352,7 @@ jobs:
         run: cmake --build build-abi --config Release --parallel
 
       - name: ABI symbols check
-        run: bash scripts/abi-symbols-check.sh --check --baseline abi/macos_arm64-appleclang.symbols.txt --build-dir build-abi
+        run: bash scripts/abi-symbols-check.sh --check --baseline abi/macos_arm64-appleclang.major1.symbols.txt --build-dir build-abi
 
   abi-symbols-windows:
     name: abi-symbols (windows-msvc, shared)
@@ -377,7 +377,33 @@ jobs:
 
       - name: ABI symbols check
         shell: bash
-        run: bash scripts/abi-symbols-check.sh --check --baseline abi/windows_x86_64-msvc.symbols.txt --build-dir build-abi
+        run: bash scripts/abi-symbols-check.sh --check --baseline abi/windows_x86_64-msvc.major1.symbols.txt --build-dir build-abi
+
+  abi-compat:
+    name: abi-compat (${{ matrix.platform.name }}, shared)
+    runs-on: ${{ matrix.platform.os }}
+    timeout-minutes: 20
+    strategy:
+      fail-fast: false
+      matrix:
+        platform:
+          - { os: macos-latest, name: macos-appleclang, cc: clang }
+          - { os: ubuntu-latest, name: linux-gcc, cc: gcc }
+          - { os: windows-latest, name: windows-msvc, cc: cl }
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+
+      - name: ABI compat smoke (reference headers + candidate lib)
+        shell: bash
+        run: |
+          args=(--reference-ref v0.2.0 --build-dir build-abi-compat --shared ON)
+          if [[ "${{ runner.os }}" != "Windows" ]]; then
+            args+=(--compiler "${{ matrix.platform.cc }}")
+          fi
+          bash scripts/abi-compat-smoke.sh "${args[@]}"
 
   format:
     name: format (clang-format)

@@ -56,7 +56,7 @@ Referencian los contratos normativos de la especificación; no los reemplazan.
 | `create` produce instancias independientes | unit | RF-001 | Green | Dos punteros distintos y ambos activos. |
 | fallo OOM en creación no publica instancia parcial | unit | RF-001 | Green | Inyección de allocator; verifica `OUT_OF_MEMORY`, `out_logger == NULL` y sin frees. |
 | fallo de `mutex_init` libera recursos y no publica instancia | unit | RF-001 | Green | Inyección de mutex/allocator; verifica `PLATFORM_FAILURE`, `out_logger == NULL` y balance alloc/free. |
-| fallo de creación por inconsistencia interna (`INTERNAL_ERROR`) | unit | RF-001 | Pendiente condicional | No hay ruta interna actual que produzca esta condición en `create`; no se cubre con inconsistencia artificial. Se verificará si aparece una ruta real en la implementación. |
+| fallo de creación por inconsistencia interna (`INTERNAL_ERROR`) | unit | RF-001 | Aceptada (condicional) | No existe ruta interna real que produzca esta condición en `create`; no se fuerza inconsistencia artificial. |
 
 ## Consideraciones futuras
 
